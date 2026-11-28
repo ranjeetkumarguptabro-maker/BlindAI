@@ -76,7 +76,7 @@ The Blind AI local backend server   is  running  and ready.   Click any of the l
 - **Gemini AI Signboard & Street Sign Reading**: Continuously analyzes camera views via Gemini Multimodal Vision to identify and transcribe street name signs, building entrance boards, transit stops, and warning placards.
 - **Swift-First Architecture (6,750+ Lines)**: Native iOS implementation with dedicated services for camera capture (`CameraCaptureService`), neural perception (`RealtimeVisionPerceptionService`), MapKit walking directions (`MapKitNavigationService`), and destination search (`DestinationSearchService`).
 - **ARKit LiDAR Spatial Scanning**: Direct reading of raw `CVPixelBuffer` depth maps (`kCVPixelFormatType_DepthFloat32`) filtered by confidence maps to measure distances from 0.3m to 5.0m in daylight or total darkness.
-- **Emergency Speech & Haptic Preemption**: Immediate override for critical hazards (<0.7m) that halts ongoing speech instantly and dispatches heavy continuous haptic vibration.
+- **Emergency Speech & Haptic Preemption**: Immediate override  for critical hazards (<0.7m) that halts ongoing speech instantly and dispatches heavy continuous haptic vibration.
 
 ---
 
