@@ -16,7 +16,7 @@
 
 The Blind AI local backend server   is  running  and ready.   Click any of the links below to launch the app, simulator, or specific screens in your browser:
 
-| View / Feature | Direct Localhost Link | What You See & Do |
+| View / Feature | Direct Localhost Link  | What You See & Do |
 | :--- | :--- | :--- |
 | 📱 **Main Mobile App** | **[http://localhost:3000](http://localhost:3000)** | Default full-screen mobile app with live rear camera, real-time YOLO object detection & natural voice navigation |
 | 🛠️ **Developer Simulator** | **[http://localhost:3000/?simulator=true](http://localhost:3000/?simulator=true)** | Edge device simulator with LiDAR depth slider, hazard presets & developer tools |
