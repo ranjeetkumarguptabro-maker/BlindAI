@@ -27,7 +27,7 @@ The Blind AI local backend server   is  running  and ready.   Click any of the l
 | 👁️ **Screen 7: Here's What I See** | **[http://localhost:3000/describeAround](http://localhost:3000/describeAround)** | Camera snapshot analysis using Google Gemini Multimodal Vision API |
 | ⚠️ **Screen 8: Obstacle Ahead** | **[http://localhost:3000/obstacleAlert](http://localhost:3000/obstacleAlert)** | High-contrast emergency hazard warning with speech preemption & haptic burst |
 | 🚦 **Screen 9: Crosswalk Safety** | **[http://localhost:3000/crosswalkSafety](http://localhost:3000/crosswalkSafety)** | Approaching crosswalk quiet mode with audio traffic awareness waveform |
-| 🩺 **Backend Health API** | **[http://localhost:3000/api/v1/health](http://localhost:3000/api/v1/health)** | JSON status endpoint confirming Gemini AI provider and server health |
+| 🩺 **Backend Health API** | **[http://localhost:3000/api/v1/health](http://localhost:3000/api/v1/health)** | JSON status endpoint confirming Gemini AI provider and server  health |
 
 ---
 
