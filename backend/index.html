@@ -746,19 +746,12 @@
                 </div>
               </div>
 
-              <!-- Slim Single-Line Selected Walking Direction Strip -->
-              <div class="bg-white rounded-2xl py-2 px-3 border border-slate-200 shadow-lg flex items-center justify-between text-black" role="region" aria-label="Selected Route Step">
-                <div class="flex items-center space-x-2 min-w-0 flex-1">
-                  <div id="nav-maneuver-icon" class="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center font-black text-xs shrink-0" aria-hidden="true">↑</div>
-                  <div class="flex flex-col text-left min-w-0 flex-1">
-                    <span id="nav-step-label" class="text-[9px] font-extrabold text-orange-600 uppercase tracking-wider truncate">Walking Route</span>
-                    <h2 id="nav-instruction-text" class="text-xs font-extrabold text-black leading-tight truncate">Follow walking path</h2>
-                  </div>
-                </div>
-                <div class="flex items-baseline space-x-0.5 pl-2 shrink-0">
-                  <span id="nav-distance-num" class="text-base font-black text-black">0</span>
-                  <span class="text-[10px] font-bold text-black">m</span>
-                </div>
+              <!-- Route Step kept voice-only (hidden from camera overlay so camera stays unobstructed) -->
+              <div class="hidden" aria-hidden="true">
+                <div id="nav-maneuver-icon">↑</div>
+                <span id="nav-step-label">Walking Route</span>
+                <h2 id="nav-instruction-text">Follow walking path</h2>
+                <span id="nav-distance-num">0</span>
               </div>
 
               <!-- Single Real-Time Obstacle & Walking Direction Pill -->
