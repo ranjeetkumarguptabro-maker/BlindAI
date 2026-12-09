@@ -102,6 +102,30 @@ const requestHandler = async (req, res) => {
   });
 
   try {
+    // 0a. Client-side Vision, OCR, Audio & Navigation JS modules
+    const STATIC_JS_MODULES = new Set(["/vision.js", "/ocr.js", "/audio.js", "/navigation.js"]);
+    if (STATIC_JS_MODULES.has(pathname) && (req.method === "GET" || req.method === "HEAD")) {
+      const fileName = pathname.slice(1);
+      const jsCandidates = [
+        path.resolve(__dirname, "../../", fileName),
+        path.resolve(__dirname, "../", fileName),
+        path.resolve(__dirname, "../public/", fileName),
+        path.resolve(process.cwd(), fileName),
+        path.resolve(process.cwd(), "public", fileName)
+      ];
+      for (const p of jsCandidates) {
+        if (fs.existsSync(p) && fs.statSync(p).isFile()) {
+          const jsContent = fs.readFileSync(p, "utf8");
+          res.writeHead(200, {
+            "Content-Type": "text/javascript; charset=utf-8",
+            "Cache-Control": "public, max-age=60"
+          });
+          res.end(req.method === "HEAD" ? undefined : jsContent);
+          return;
+        }
+      }
+    }
+
     // 0. Interactive Web Simulator & Valid Frontend Application Routes (SPA)
     if (VALID_FRONTEND_ROUTES.has(pathname) && (req.method === "GET" || req.method === "HEAD")) {
       const candidatePaths = [
