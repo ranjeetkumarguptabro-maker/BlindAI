@@ -154,10 +154,8 @@ window.BlindVision = (() => {
       const variance = Math.max(0, sumSq / count - mean * mean);
       const stdDev = Math.sqrt(variance);
 
-      if (mean < 16 && stdDev < 9) {
-        cachedQuality = { ok: false, reason: 'blocked', message: 'Camera blocked or too dark — Stop' };
-      } else if (stdDev < 5.5) {
-        cachedQuality = { ok: false, reason: 'flat', message: 'Wall or flat surface very close — Stop' };
+      if (mean < 10 && stdDev < 6) {
+        cachedQuality = { ok: false, reason: 'blocked', message: 'Camera covered — Stop' };
       } else {
         cachedQuality = { ok: true, mean, stdDev };
       }
@@ -434,12 +432,22 @@ window.BlindVision = (() => {
     };
   }
 
+  const SHORT_LABELS = {
+    'dining table': 'Table',
+    'potted plant': 'Plant',
+    'traffic light': 'Light',
+    'cell phone': 'Phone',
+    'fire hydrant': 'Hydrant',
+    'parking meter': 'Meter',
+    'stop sign': 'Stop sign'
+  };
+
   function formatLabel(cls, signalColor) {
-    const cap = cls.charAt(0).toUpperCase() + cls.slice(1);
     if (cls === 'traffic light' && signalColor) {
-      return `Traffic light (${signalColor})`;
+      return `${signalColor} light`;
     }
-    return cap;
+    if (SHORT_LABELS[cls]) return SHORT_LABELS[cls];
+    return cls.charAt(0).toUpperCase() + cls.slice(1);
   }
 
   /**
@@ -483,15 +491,15 @@ window.BlindVision = (() => {
     const l = grid.left;
     const r = grid.right;
 
-    // 1. Check Red Traffic Light or Stop Sign directly ahead
+    // 1. Check Red Traffic Light directly ahead
     const redLight = objects.find(o => o.label === 'traffic light' && o.signalColor === 'RED');
     if (redLight) {
       return {
         level: 'danger',
         arrow: '🛑',
-        headline: `Red traffic light (${redLight.distance.toFixed(1)}m) — Wait`,
+        headline: 'Red light · Wait',
         detail: `${objects.length} detected`,
-        spoken: 'Red traffic light ahead. Wait.',
+        spoken: 'Red light. Wait.',
         priority: 0,
         escapePan: 0,
         centerDist: Math.min(c.closest, 1.2)
@@ -501,13 +509,12 @@ window.BlindVision = (() => {
     // 2. Approaching vehicle anywhere nearby
     const fastVehicle = objects.find(o => o.isVehicle && (o.distance < 3.5 || o.approaching));
     if (fastVehicle) {
-      const side = fastVehicle.lane === 'center' ? 'ahead' : `on your ${fastVehicle.lane}`;
       return {
         level: 'danger',
         arrow: '🛑',
-        headline: `Stop — ${fastVehicle.displayLabel} ${fastVehicle.distance.toFixed(1)}m ${side}`,
-        detail: fastVehicle.approaching ? 'Approaching fast' : 'Vehicle nearby',
-        spoken: `Stop. ${fastVehicle.displayLabel} ${fastVehicle.distance.toFixed(1)} meters ${side}.`,
+        headline: `Stop · ${fastVehicle.displayLabel}`,
+        detail: fastVehicle.approaching ? 'Approaching' : 'Vehicle nearby',
+        spoken: `Stop. ${fastVehicle.displayLabel} ahead.`,
         priority: 0,
         escapePan: fastVehicle.lane === 'left' ? 0.8 : fastVehicle.lane === 'right' ? -0.8 : 0,
         centerDist: fastVehicle.distance
@@ -519,9 +526,9 @@ window.BlindVision = (() => {
       return {
         level: 'danger',
         arrow: '⚠️',
-        headline: `Head height — ${c.headObj.displayLabel} (${c.head.toFixed(1)}m)`,
+        headline: `Head height · ${c.headObj.displayLabel}`,
         detail: 'Duck or step aside',
-        spoken: `Head height. ${c.headObj.displayLabel} ahead.`,
+        spoken: 'Head height.',
         priority: 0,
         escapePan: l.closest >= r.closest ? -0.75 : 0.75,
         centerDist: c.head,
@@ -529,7 +536,7 @@ window.BlindVision = (() => {
       };
     }
 
-    // 4. Immediate center obstacle (< 1.2m) -> STOP
+    // 4. Immediate center obstacle (< 1.2m) -> STOP / STEP
     if (c.closest < 1.2 && c.closestObj) {
       const obj = c.closestObj;
       const stepHint = l.closest > 1.8 && l.closest >= r.closest
@@ -539,31 +546,30 @@ window.BlindVision = (() => {
           : 'Stop';
       return {
         level: 'danger',
-        arrow: '🛑',
-        headline: `${stepHint} — ${obj.displayLabel} ${obj.distance.toFixed(1)}m ahead`,
-        detail: obj.approaching ? 'Moving toward you' : 'Very close',
-        spoken: `${stepHint}. ${obj.displayLabel} ${obj.distance.toFixed(1)} meters ahead.`,
+        arrow: stepHint === 'Step left' ? '⬅️' : stepHint === 'Step right' ? '➡️' : '🛑',
+        headline: `${stepHint} · ${obj.displayLabel}`,
+        detail: 'Close',
+        spoken: `${stepHint}. ${obj.displayLabel}.`,
         priority: 0,
         escapePan: stepHint === 'Step left' ? -0.8 : stepHint === 'Step right' ? 0.8 : 0,
         centerDist: c.closest
       };
     }
 
-    // 5. Center obstacle within 2.5m -> Steer toward clearer lane
+    // 5. Center obstacle within 2.5m -> Short steering cue
     if (c.closest < 2.5 && c.closestObj) {
       const obj = c.closestObj;
       const goLeft = l.closest >= r.closest;
       const clearSideClear = (goLeft ? l.closest : r.closest) > 2.0;
-      const directive = clearSideClear ? (goLeft ? 'Keep left' : 'Keep right') : 'Slow down';
+      const directive = clearSideClear ? (goLeft ? 'Left' : 'Right') : 'Slow';
       const arrow = clearSideClear ? (goLeft ? '⬅️' : '➡️') : '⚠️';
-      const motionNote = obj.approaching ? ' approaching' : '';
 
       return {
         level: 'caution',
         arrow,
-        headline: `${obj.displayLabel}${motionNote} (${obj.distance.toFixed(1)}m) · ${directive}`,
-        detail: `${objects.length} around you`,
-        spoken: `${obj.displayLabel}${motionNote} ${obj.distance.toFixed(1)} meters ahead. ${directive}.`,
+        headline: `${directive} · ${obj.displayLabel}`,
+        detail: `${objects.length} around`,
+        spoken: clearSideClear ? `Keep ${directive.toLowerCase()}. ${obj.displayLabel}.` : `Slow down. ${obj.displayLabel}.`,
         priority: 2,
         escapePan: goLeft ? -0.75 : 0.75,
         centerDist: c.closest
@@ -576,9 +582,9 @@ window.BlindVision = (() => {
       return {
         level: 'clear',
         arrow: '⬆️',
-        headline: `Green light (${greenLight.distance.toFixed(1)}m) · Path clear`,
+        headline: 'Green light · Clear',
         detail: `${objects.length} detected`,
-        spoken: 'Green light ahead. Check traffic before crossing.',
+        spoken: 'Green light.',
         priority: 2,
         escapePan: 0,
         centerDist: c.closest
@@ -591,28 +597,21 @@ window.BlindVision = (() => {
       return {
         level: 'clear',
         arrow: '⬆️',
-        headline: `Walk straight · ${sideClosest.obj.displayLabel} on ${sideClosest.side} (${sideClosest.dist.toFixed(1)}m)`,
-        detail: `${objects.length} around you`,
-        spoken: null, // Don't chatter unnecessarily when center path is clear (OpenCane rule)
+        headline: `Straight · ${sideClosest.obj.displayLabel} ${sideClosest.side}`,
+        detail: `${objects.length} around`,
+        spoken: null,
         priority: 3,
         escapePan: 0,
         centerDist: c.closest
       };
     }
 
-    // 8. Truly clear (camera live, unblocked, model active, center >= 2.5m)
-    const peopleCount = objects.filter(o => o.label === 'person').length;
-    const summary = objects.length === 0
-      ? 'No obstacles ahead'
-      : peopleCount > 0
-        ? `${peopleCount} ${peopleCount === 1 ? 'person' : 'people'}, ${objects.length} total`
-        : `${objects.length} ${objects.length === 1 ? 'object' : 'objects'} nearby`;
-
+    // 8. Truly clear
     return {
       level: 'clear',
       arrow: '⬆️',
-      headline: 'Walk straight · Path clear',
-      detail: summary,
+      headline: 'Path clear',
+      detail: 'Clear',
       spoken: null,
       priority: 3,
       escapePan: 0,

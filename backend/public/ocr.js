@@ -107,20 +107,20 @@ window.BlindOCR = (() => {
 
   function cleanRecognizedWords(data) {
     if (!data) return '';
-    // Prefer high-confidence word tokens when available
+    // Strictly require high-confidence real words (>= 72% confidence, >= 4 chars) to eliminate tiny noise like "vie"
     if (Array.isArray(data.words) && data.words.length > 0) {
       const good = data.words
-        .filter(w => (w.confidence || 0) >= 62)
+        .filter(w => (w.confidence || 0) >= 72)
         .map(w => (w.text || '').replace(/[^a-zA-Z0-9&'.,:/-]/g, '').trim())
-        .filter(t => t.length >= 2 && /[a-zA-Z0-9]{2,}/.test(t));
-      return good.slice(0, 14).join(' ').trim();
+        .filter(t => t.length >= 3 && /[a-zA-Z]{3,}|\d{2,}/.test(t));
+      const joined = good.slice(0, 12).join(' ').trim();
+      return joined.length >= 4 ? joined : '';
     }
-    // Fallback to cleaned text lines
     const lines = (data.text || '')
       .split(/\r?\n/)
       .map(l => l.replace(/[^a-zA-Z0-9\s&'.,:/-]/g, '').trim())
-      .filter(l => l.length >= 3 && /[a-zA-Z0-9]{3,}/.test(l));
-    return lines.slice(0, 3).join(' · ').trim();
+      .filter(l => l.length >= 4 && /[a-zA-Z]{4,}/.test(l));
+    return lines.slice(0, 2).join(' · ').trim();
   }
 
   /**

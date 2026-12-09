@@ -754,13 +754,11 @@
                 <span id="nav-distance-num">0</span>
               </div>
 
-              <!-- Single Real-Time Obstacle & Walking Direction Pill -->
-              <div id="nav-lidar-corridor-hud" class="w-full py-1.5 px-3 rounded-2xl bg-black/70 backdrop-blur-md border border-emerald-500/50 text-white shadow-md flex items-center justify-between gap-2" role="region" aria-label="Real-Time Obstacle Guidance" aria-live="assertive">
-                <div class="flex items-center space-x-2 min-w-0 flex-1">
-                  <span id="nav-direction-arrow" class="text-base font-extrabold select-none shrink-0">⏳</span>
-                  <span id="nav-corridor-status" class="text-xs font-extrabold text-emerald-300 leading-snug truncate">Loading live vision…</span>
-                </div>
-                <span id="nav-depth-reading" class="text-[10px] text-slate-300 shrink-0"><strong id="nav-depth-meters" class="text-white">--</strong></span>
+              <!-- Compact Single Real-Time Guidance Pill (short, non-intrusive) -->
+              <div id="nav-lidar-corridor-hud" class="self-center max-w-[85%] py-1.5 px-3.5 rounded-full bg-black/70 backdrop-blur-md border border-emerald-500/50 text-white shadow-md flex items-center justify-center gap-2" role="region" aria-label="Real-Time Obstacle Guidance" aria-live="assertive">
+                <span id="nav-direction-arrow" class="text-sm font-extrabold select-none shrink-0">⏳</span>
+                <span id="nav-corridor-status" class="text-xs font-extrabold text-emerald-300 leading-none truncate">Loading…</span>
+                <span id="nav-depth-reading" class="text-[11px] font-bold text-white/90 shrink-0"><strong id="nav-depth-meters" class="text-white"></strong></span>
                 <span id="nav-lateral-lanes" class="hidden"></span>
               </div>
             </div>
@@ -3790,16 +3788,10 @@
         stepLoop();
       }
 
-      // Pre-warm persistent Tesseract OCR worker & run light background scan every 9s (no camera stutter)
-      if (window.BlindOCR) {
-        window.BlindOCR.initWorker();
-      }
-      if (!signboardDetectionInterval) {
-        signboardDetectionInterval = setInterval(() => {
-          if (activeRoute === 'activeNavigation' && isRealCameraActive) {
-            triggerSignboardScan(true);
-          }
-        }, 9000);
+      // OCR runs ONLY on demand (tap 'T' button or say "Read sign") so random background text like "vie" never clutters the camera
+      if (signboardDetectionInterval) {
+        clearInterval(signboardDetectionInterval);
+        signboardDetectionInterval = null;
       }
     }
 
@@ -5062,15 +5054,15 @@
         }
         if (hud) {
           hud.className = guidance.level === 'danger'
-            ? 'w-full py-1.5 px-3 rounded-2xl bg-red-950/85 backdrop-blur-md border border-red-500 text-white shadow-md flex items-center justify-between gap-2'
+            ? 'self-center max-w-[85%] py-1.5 px-3.5 rounded-full bg-red-950/85 backdrop-blur-md border border-red-500 text-white shadow-md flex items-center justify-center gap-2'
             : guidance.level === 'caution'
-              ? 'w-full py-1.5 px-3 rounded-2xl bg-amber-950/80 backdrop-blur-md border border-amber-400/80 text-white shadow-md flex items-center justify-between gap-2'
-              : 'w-full py-1.5 px-3 rounded-2xl bg-black/70 backdrop-blur-md border border-emerald-500/50 text-white shadow-md flex items-center justify-between gap-2';
+              ? 'self-center max-w-[85%] py-1.5 px-3.5 rounded-full bg-amber-950/85 backdrop-blur-md border border-amber-400/80 text-white shadow-md flex items-center justify-center gap-2'
+              : 'self-center max-w-[85%] py-1.5 px-3.5 rounded-full bg-black/70 backdrop-blur-md border border-emerald-500/50 text-white shadow-md flex items-center justify-center gap-2';
         }
         if (depthEl) {
-          depthEl.innerText = status === 'live'
-            ? (Number.isFinite(guidance.centerDist) && guidance.centerDist < 10 ? `${guidance.centerDist.toFixed(1)}m` : 'Clear')
-            : '--';
+          depthEl.innerText = (status === 'live' && Number.isFinite(guidance.centerDist) && guidance.centerDist < 4)
+            ? `${guidance.centerDist.toFixed(1)}m`
+            : '';
         }
 
         // Spatial audio earcons + strict single-voice speech
