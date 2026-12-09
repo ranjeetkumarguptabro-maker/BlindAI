@@ -13,9 +13,14 @@
   <!-- Leaflet Interactive Maps & OpenStreetMap -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <!-- Real-Time Client-Side Computer Vision & Object Detection -->
+  <!-- Real-Time Client-Side Computer Vision, OCR & Spatial Audio Modules -->
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.20.0/dist/tf.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <script src="/vision.js"></script>
+  <script src="/ocr.js"></script>
+  <script src="/audio.js"></script>
+  <script src="/navigation.js"></script>
   <style>
     /* Leaflet Accessible Customization */
     .leaflet-container {
@@ -527,94 +532,94 @@
             </div>
           </div>
 
-          <!-- ==================== SCREEN 3: DESTINATION SEARCH ==================== -->
-          <div id="screen-destinationSearch" role="region" aria-label="Screen 3: Destination Search" class="screen-container flex-1 flex flex-col justify-between p-5 pb-6 hidden">
-            <div class="mobile-safe-header flex justify-between items-center pt-2 px-1">
-              <button onclick="navigateTo('home')" aria-label="Back to home screen" class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 shadow-sm transition shrink-0">
+          <!-- ==================== SCREEN 3: DESTINATION SEARCH (VISUAL-FIRST) ==================== -->
+          <div id="screen-destinationSearch" role="region" aria-label="Screen 3: Destination Search" class="screen-container flex-1 flex flex-col justify-between p-4 pb-5 hidden">
+            <div class="mobile-safe-header flex justify-between items-center pt-1 px-0.5 mb-2.5">
+              <button onclick="navigateTo('home')" aria-label="Back to home screen" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50 shadow-sm transition shrink-0">
                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
               </button>
-              <span class="text-xl font-bold text-black tracking-tight">Blind AI</span>
-              <button onclick="openSettingsModal()" aria-label="Settings" aria-haspopup="dialog" class="w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-sm shrink-0">
+              <div class="flex items-center gap-2">
+                <div class="w-7 h-7 rounded-full orb-3d shrink-0" aria-hidden="true"></div>
+                <span class="text-lg font-extrabold text-black tracking-tight">Where to?</span>
+              </div>
+              <button onclick="openSettingsModal()" aria-label="Settings" aria-haspopup="dialog" class="w-10 h-10 rounded-full bg-white border border-slate-200 flex items-center justify-center text-slate-700 shadow-sm shrink-0">
                 <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
               </button>
             </div>
 
-            <div class="flex-1 flex flex-col pt-3 overflow-y-auto no-scrollbar">
-              <div class="flex flex-col items-center mb-3">
-                <div class="w-12 h-12 rounded-full orb-3d mb-2 shrink-0" aria-hidden="true"></div>
-                <h2 class="text-xl font-bold text-slate-900">Where would you like to go?</h2>
-              </div>
-
-              <!-- Manual Starting Location (Origin) Input (Module 2) -->
-              <div class="relative mb-2">
-                <label for="origin-location-input" class="block text-[10px] font-bold uppercase tracking-wider text-slate-600 mb-1 px-1">Starting Location (GPS or Manual Origin)</label>
-                <div class="relative">
-                  <input type="text" id="origin-location-input" value="Riga Old Town (Vecrīga)" onchange="updateManualOriginLocation(this.value)" placeholder="Current GPS or type starting location..." aria-label="Starting location origin" class="w-full bg-slate-50 border border-slate-200 rounded-xl py-2 pl-9 pr-20 text-xs font-semibold text-slate-800 placeholder-slate-400 focus:border-amber-500 transition">
-                  <span class="absolute left-3 top-2 text-xs" aria-hidden="true">🟢</span>
-                  <button type="button" onclick="useDeviceGpsAsOrigin()" class="absolute right-2 top-1.5 px-2 py-0.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-[10px] font-bold text-slate-800 transition">Use GPS</button>
+            <div class="flex-1 flex flex-col overflow-y-auto no-scrollbar gap-3">
+              <!-- Live Visual Interactive Map Hero with Floating GPS Origin Pill -->
+              <div class="relative w-full h-44 rounded-3xl overflow-hidden border border-slate-200 shadow-md bg-slate-100 shrink-0">
+                <div id="search-mini-leaflet-map" class="w-full h-full"></div>
+                <div class="absolute top-2.5 left-2.5 right-2.5 z-[400] flex items-center bg-white/95 backdrop-blur-md rounded-full px-2.5 py-1 shadow-md border border-slate-200/80 gap-1.5">
+                  <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" aria-hidden="true"></span>
+                  <input type="text" id="origin-location-input" value="Current GPS" onchange="updateManualOriginLocation(this.value)" placeholder="From…" aria-label="Starting location origin" class="flex-1 bg-transparent text-xs font-bold text-black placeholder-slate-400 focus:outline-none min-w-0 truncate">
+                  <button type="button" onclick="useDeviceGpsAsOrigin()" aria-label="Use live GPS location" class="px-2 py-0.5 rounded-full bg-blue-600 hover:bg-blue-700 text-[10px] font-extrabold text-white transition shrink-0">GPS</button>
                 </div>
               </div>
 
-              <!-- Accessible Search Bar -->
-              <div class="relative mb-3">
-                <label for="destination-search-input" class="sr-only">Search destination or speak</label>
-                <input type="text" id="destination-search-input" oninput="filterDestinations(this.value)" placeholder="Search destination (e.g. Riga Technical University)..." aria-label="Search destination or speak" class="w-full bg-white border border-slate-200 rounded-2xl py-3 pl-11 pr-11 text-sm font-medium text-slate-800 placeholder-slate-500 shadow-sm focus:border-amber-500 transition">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 text-slate-500 absolute left-3.5 top-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <!-- Clean Search Bar -->
+              <div class="relative shrink-0">
+                <label for="destination-search-input" class="sr-only">Search place</label>
+                <input type="text" id="destination-search-input" oninput="filterDestinations(this.value)" placeholder="Search place…" aria-label="Search destination or speak" class="w-full bg-white border border-slate-200 rounded-2xl py-3 pl-10 pr-11 text-sm font-bold text-black placeholder-slate-400 shadow-sm focus:border-orange-500 transition">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-slate-500 absolute left-3.5 top-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                 <button onclick="triggerVoiceAssistant()" aria-label="Search destination using voice" class="absolute right-3 top-3 text-orange-500 hover:text-orange-600 shrink-0">
                   <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
                 </button>
               </div>
 
-              <!-- Category Pills -->
-              <div role="group" aria-label="Destination categories" class="flex items-center gap-2 mb-3 overflow-x-auto no-scrollbar py-1">
-                <button onclick="selectDestination('Riga Technical University (RTU)', 'Ķīpsala Campus, Paula Valdena iela 1')" class="px-3 py-1.5 bg-amber-100 text-amber-900 rounded-full text-xs font-bold whitespace-nowrap shrink-0">🎓 RTU Ķīpsala</button>
-                <button onclick="selectCategory('Coffee shop')" class="px-3 py-1.5 bg-orange-100 text-orange-800 rounded-full text-xs font-semibold whitespace-nowrap shrink-0">Coffee Shop</button>
-                <button onclick="selectCategory('Park')" class="px-3 py-1.5 bg-emerald-100 text-emerald-800 rounded-full text-xs font-semibold whitespace-nowrap shrink-0">Park</button>
-                <button onclick="selectCategory('Pharmacy')" class="px-3 py-1.5 bg-purple-100 text-purple-800 rounded-full text-xs font-semibold whitespace-nowrap shrink-0">Pharmacy</button>
+              <!-- Visual 4-Icon Quick Category Grid -->
+              <div role="group" aria-label="Quick categories" class="grid grid-cols-4 gap-2 shrink-0">
+                <button onclick="selectRealDestination('Origo', 'Stacijas laukums 2, Rīga', 56.9462, 24.1195)" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-amber-50 border border-amber-200 hover:border-amber-400 active:scale-95 transition">
+                  <span class="text-2xl leading-none" aria-hidden="true">🛍️</span>
+                  <span class="text-[11px] font-extrabold text-black">Origo</span>
+                </button>
+                <button onclick="selectCategory('Coffee shop')" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-orange-50 border border-orange-200 hover:border-orange-400 active:scale-95 transition">
+                  <span class="text-2xl leading-none" aria-hidden="true">☕</span>
+                  <span class="text-[11px] font-extrabold text-black">Café</span>
+                </button>
+                <button onclick="selectCategory('Park')" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-emerald-50 border border-emerald-200 hover:border-emerald-400 active:scale-95 transition">
+                  <span class="text-2xl leading-none" aria-hidden="true">🌳</span>
+                  <span class="text-[11px] font-extrabold text-black">Park</span>
+                </button>
+                <button onclick="selectCategory('Pharmacy')" class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-purple-50 border border-purple-200 hover:border-purple-400 active:scale-95 transition">
+                  <span class="text-2xl leading-none" aria-hidden="true">💊</span>
+                  <span class="text-[11px] font-extrabold text-black">Pharmacy</span>
+                </button>
               </div>
 
-              <!-- Recent Destinations List -->
-              <h3 class="text-xs font-bold text-slate-600 uppercase tracking-wider mb-2 px-1">Validated Destinations & Riga Transit</h3>
-              <div id="recent-places-list" role="list" aria-label="Recent destinations" class="flex flex-col space-y-2 pb-4">
-                <button onclick="selectDestination('Riga Technical University (RTU)', 'Ķīpsala Campus • Walk + Trolleybus 9 / Bus 3 / Tram 1')" aria-label="Select destination: Riga Technical University" class="bg-white p-3 rounded-2xl border border-amber-300 shadow-sm flex items-center justify-between text-left hover:border-amber-500 transition">
+              <!-- Visual Compact Destination Cards (Less text, bold icons) -->
+              <div id="recent-places-list" role="list" aria-label="Quick destinations" class="flex flex-col gap-2 pb-2">
+                <button onclick="selectDestination('Riga Technical University (RTU)', 'Ķīpsala')" aria-label="Select destination: RTU" class="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between text-left hover:border-orange-400 transition active:scale-[0.99]">
                   <div class="flex items-center space-x-3 min-w-0 flex-1 pr-2">
-                    <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-700 flex items-center justify-center font-bold text-sm shrink-0" aria-hidden="true">🎓</div>
-                    <div class="min-w-0 flex-1">
-                      <h4 class="font-bold text-slate-900 text-sm truncate">Riga Technical University (RTU)</h4>
-                      <p class="text-xs text-slate-600 truncate">From Old Town • 2.1 km walk or 11m Transit</p>
-                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-amber-100 flex items-center justify-center text-xl shrink-0" aria-hidden="true">🎓</div>
+                    <h4 class="font-extrabold text-black text-sm truncate">RTU Ķīpsala</h4>
                   </div>
-                  <span class="text-xs font-bold text-amber-800 bg-amber-100 px-2 py-1 rounded-lg shrink-0">25 min</span>
+                  <span class="text-xs font-extrabold text-amber-900 bg-amber-100 px-2.5 py-1 rounded-full shrink-0">25m</span>
                 </button>
 
-                <button onclick="selectDestination('RTU Scientific Library', 'Paula Valdena iela 5, Ķīpsala')" aria-label="Select destination: RTU Scientific Library" class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between text-left hover:border-amber-400 transition">
+                <button onclick="selectDestination('RTU Scientific Library', 'Paula Valdena 5')" aria-label="Select destination: RTU Library" class="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between text-left hover:border-orange-400 transition active:scale-[0.99]">
                   <div class="flex items-center space-x-3 min-w-0 flex-1 pr-2">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold text-sm shrink-0" aria-hidden="true">📚</div>
-                    <div class="min-w-0 flex-1">
-                      <h4 class="font-bold text-slate-900 text-sm truncate">RTU Scientific Library</h4>
-                      <p class="text-xs text-slate-600 truncate">Paula Valdena iela 5 • 1.3 km</p>
-                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-emerald-100 flex items-center justify-center text-xl shrink-0" aria-hidden="true">📚</div>
+                    <h4 class="font-extrabold text-black text-sm truncate">RTU Library</h4>
                   </div>
-                  <span class="text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-lg shrink-0">16 min</span>
+                  <span class="text-xs font-extrabold text-emerald-900 bg-emerald-100 px-2.5 py-1 rounded-full shrink-0">16m</span>
                 </button>
 
-                <button onclick="selectDestination('Rīga Central Station', 'Stacijas laukums 2 • Trolleybus 9 / Tram 1')" aria-label="Select destination: Rīga Central Station" class="bg-white p-3 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between text-left hover:border-amber-400 transition">
+                <button onclick="selectDestination('Rīga Central Station', 'Stacijas laukums 2')" aria-label="Select destination: Central Station" class="bg-white p-2.5 rounded-2xl border border-slate-200 shadow-sm flex items-center justify-between text-left hover:border-orange-400 transition active:scale-[0.99]">
                   <div class="flex items-center space-x-3 min-w-0 flex-1 pr-2">
-                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm shrink-0" aria-hidden="true">🚉</div>
-                    <div class="min-w-0 flex-1">
-                      <h4 class="font-bold text-slate-900 text-sm truncate">Rīga Central Station</h4>
-                      <p class="text-xs text-slate-600 truncate">Stacijas laukums 2 • 3.1 km</p>
-                    </div>
+                    <div class="w-11 h-11 rounded-2xl bg-blue-100 flex items-center justify-center text-xl shrink-0" aria-hidden="true">🚉</div>
+                    <h4 class="font-extrabold text-black text-sm truncate">Central Station</h4>
                   </div>
-                  <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded-lg shrink-0">14m Bus</span>
+                  <span class="text-xs font-extrabold text-blue-900 bg-blue-100 px-2.5 py-1 rounded-full shrink-0">14m</span>
                 </button>
               </div>
             </div>
 
             <!-- Bottom Mic Button -->
-            <div class="mobile-safe-footer flex justify-center mt-2">
-              <button onclick="triggerVoiceAssistant()" id="search-mic-btn" aria-label="Start voice listening assistant" class="w-16 h-16 rounded-full bg-black text-white flex items-center justify-center shadow-lg hover:bg-neutral-800 transition active:scale-95 shrink-0">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+            <div class="mobile-safe-footer flex justify-center pt-2">
+              <button onclick="triggerVoiceAssistant()" id="search-mic-btn" aria-label="Start voice listening assistant" class="w-16 h-16 rounded-full bg-black text-white border-4 border-orange-500 flex items-center justify-center shadow-xl hover:bg-neutral-800 transition active:scale-95 shrink-0">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-orange-400 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
               </button>
             </div>
           </div>
@@ -697,177 +702,108 @@
             </div>
           </div>
 
-          <!-- ==================== SCREEN 5: ACTIVE NAVIGATION (ALWAYS-OPEN BACK CAMERA + YOLO + SIGNBOARDS) ==================== -->
-          <div id="screen-activeNavigation" role="region" aria-label="Screen 5: Active Walking Navigation with Always-Open Back Camera and YOLO Object Detection" class="flex-1 flex flex-col justify-between p-3.5 pb-4 hidden relative overflow-hidden sm:rounded-3xl">
-            <!-- ALWAYS-OPEN CAMERA BACKGROUND VIEWPORT -->
+          <!-- ==================== SCREEN 5: ACTIVE NAVIGATION (CLEAN 80%+ LIVE CAMERA + REAL DETECTION + BOTTOM MIC) ==================== -->
+          <div id="screen-activeNavigation" role="region" aria-label="Screen 5: Active Walking Navigation with Live Camera and Real-Time Detection" class="flex-1 flex flex-col justify-between p-3 pb-3 hidden relative overflow-hidden sm:rounded-3xl">
+            <!-- FULL-BLEED 80%+ LIVE CAMERA VIEWPORT -->
             <div class="absolute inset-0 overflow-hidden bg-black z-0" aria-hidden="true">
-              <!-- Real Device Camera Feed (Facing Environment) -->
               <video id="nav-live-video" class="absolute inset-0 w-full h-full object-cover" autoplay playsinline muted></video>
-              <!-- Real camera placeholder / live status indicator when initializing -->
               <div id="nav-camera-prompt" class="absolute inset-0 bg-neutral-950 flex flex-col items-center justify-center text-center p-6 text-white/80">
-                <div class="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center text-3xl mb-3 animate-pulse shrink-0">📷</div>
-                <p class="text-sm font-semibold text-white">Back Camera Stream Active</p>
-                <p class="text-xs text-slate-400 mt-1">Point device forward while walking. Continuous YOLO object detection running.</p>
+                <div class="w-14 h-14 rounded-full bg-white/10 flex items-center justify-center text-2xl mb-3 shrink-0">📷</div>
+                <p class="text-sm font-semibold text-white">Starting Live Camera…</p>
+                <p class="text-xs text-slate-400 mt-1">Allow camera access for real-time obstacle, people &amp; sign detection.</p>
               </div>
-              <!-- High-Contrast WCAG AAA Ambient Gradients -->
-              <div class="absolute inset-0 bg-gradient-to-b from-black/80 via-transparent to-black/90 pointer-events-none z-5"></div>
-              <!-- Real-Time YOLO Object Detection Canvas Overlay -->
+              <div class="absolute inset-0 bg-gradient-to-b from-black/65 via-transparent to-black/80 pointer-events-none z-5"></div>
               <canvas id="nav-yolo-canvas" class="absolute inset-0 w-full h-full pointer-events-none z-10"></canvas>
-              <!-- Real-Time Signboards Floating HUD Overlay (Gemini Vision OCR) -->
-              <div id="nav-signboards-overlay" class="absolute inset-0 pointer-events-none z-15 flex flex-col justify-center items-center gap-2 p-3"></div>
+              <div id="nav-signboards-overlay" class="absolute bottom-28 left-3 right-3 pointer-events-none z-15 flex flex-col items-center gap-1.5"></div>
             </div>
 
-            <!-- Top Header (Z-20 Relative) -->
-            <div class="mobile-safe-header relative z-20 flex justify-between items-center pt-1 px-0.5 gap-1">
-              <button onclick="stopNavigationRoute()" id="btn-nav-back" aria-label="Stop navigation and return to preview" class="w-9 h-9 rounded-full bg-black/65 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition active:scale-95 shrink-0">
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
-              </button>
-              
-              <!-- Clean Friendly Status Pill Badge -->
-              <div class="flex items-center gap-1.5 px-2.5 py-1 bg-black/70 backdrop-blur-md rounded-full text-white text-[11px] font-bold border border-white/20 shadow-md shrink-0">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" aria-hidden="true"></span>
-                <span id="camera-status-pill">Live AI • Active</span>
-              </div>
+            <!-- Minimal Top Bar + Compact Direction & Live Obstacle Pill -->
+            <div class="relative z-20 flex flex-col gap-1.5">
+              <div class="mobile-safe-header flex justify-between items-center pt-0.5 gap-1.5">
+                <button onclick="stopNavigationRoute()" id="btn-nav-back" aria-label="Stop navigation and return" class="w-9 h-9 rounded-full bg-black/65 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition active:scale-95 shrink-0">
+                  <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/></svg>
+                </button>
 
-              <div class="flex items-center gap-1 shrink-0">
-                <!-- Teach AI / Train Unified Model with Image Button -->
-                <button type="button" onclick="openTrainModelModal()" id="btn-train-ai-model" aria-label="Teach AI and train unified model with image" class="w-8 h-8 rounded-full bg-orange-500/85 backdrop-blur-md border border-orange-300/60 flex items-center justify-center text-white hover:bg-orange-500 shadow-md transition active:scale-95 text-xs shrink-0" title="Teach AI (Train Model with Image)">
-                  <span aria-hidden="true">🧠</span>
-                </button>
-                <!-- Scan Road Signs & Traffic Light Button -->
-                <button type="button" onclick="triggerSignboardScan(false)" id="btn-detect-signs" aria-label="Scan road signs and traffic light signals now" class="w-8 h-8 rounded-full bg-black/60 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition active:scale-95 text-xs shrink-0" title="Scan Road Signs & Signals">
-                  <span aria-hidden="true">🪧</span>
-                </button>
-                <!-- Describe Live Camera View Now Button -->
-                <button type="button" onclick="describeActiveCameraSceneNow()" id="btn-nav-describe-now" aria-label="Describe live camera surroundings now" class="w-8 h-8 rounded-full bg-black/60 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition active:scale-95 text-xs shrink-0" title="Describe Camera Scene">
-                  <span aria-hidden="true">👁️</span>
-                </button>
-                <!-- Sunlight High Contrast Toggle -->
-                <button type="button" onclick="toggleHighContrastMode()" id="btn-contrast-mode" aria-label="Toggle sunlight high-contrast mode" class="w-8 h-8 rounded-full bg-black/60 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition active:scale-95 text-xs shrink-0" title="Sunlight High Contrast">
-                  <span id="contrast-mode-icon" aria-hidden="true">☀️</span>
-                </button>
-                <!-- Night Vision AR Filter Toggle -->
-                <button type="button" onclick="toggleNightVisionMode()" id="btn-night-vision" aria-label="Toggle night-vision low-light filter" class="w-8 h-8 rounded-full bg-black/60 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition active:scale-95 text-xs shrink-0" title="Night Vision Filter">
-                  <span id="nightvision-mode-icon" aria-hidden="true">🌙</span>
-                </button>
-                <!-- Camera / Simulation Toggle Button -->
-                <button type="button" onclick="toggleCameraFeed()" id="btn-toggle-camera" aria-label="Toggle between real rear camera and standby" class="w-8 h-8 rounded-full bg-black/60 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition active:scale-95 text-xs shrink-0" title="Toggle camera feed mode">
-                  <span id="camera-toggle-icon" aria-hidden="true">📷</span>
-                </button>
-                <button onclick="openSettingsModal()" id="btn-nav-settings" aria-label="Settings" aria-haspopup="dialog" class="w-8 h-8 rounded-full bg-black/60 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition shrink-0">
-                  <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
-                </button>
-              </div>
-            </div>
+                <div class="flex items-center gap-1.5 px-2.5 py-1 bg-black/70 backdrop-blur-md rounded-full text-white text-[11px] font-bold border border-white/20 shadow-md min-w-0 flex-1 max-w-fit">
+                  <span id="nav-live-dot" class="w-2 h-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true"></span>
+                  <span id="camera-status-pill" class="truncate">Live AI • Starting</span>
+                </div>
 
-            <!-- Clean Top Route & Guidance Banner (Pinned cleanly at top, leaving center camera viewport open) -->
-            <div class="relative z-20 mt-1.5 flex flex-col space-y-1.5">
-              <!-- Compact Turn-by-Turn Route Card -->
-              <div class="bg-black/75 backdrop-blur-md rounded-2xl py-2 px-3 border border-white/15 shadow-lg flex items-center justify-between text-white" role="region" aria-label="Current Navigation Instruction" aria-live="assertive">
-                <div class="flex items-center space-x-2.5 min-w-0 flex-1">
-                  <div id="nav-maneuver-icon" class="w-7 h-7 rounded-full bg-orange-500 text-white flex items-center justify-center font-black text-xs shrink-0" aria-hidden="true">
-                    ↑
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" onclick="triggerSignboardScan(false)" id="btn-detect-signs" aria-label="Read road signs and text now" class="w-8 h-8 rounded-full bg-black/65 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition active:scale-95 text-xs font-extrabold shrink-0" title="Read Sign Now">T</button>
+                  <button type="button" onclick="toggleAudioSpeech()" id="btn-nav-mute" aria-label="Toggle voice and audio earcons" class="w-8 h-8 rounded-full bg-black/65 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition active:scale-95 text-xs shrink-0" title="Toggle Voice">🔊</button>
+                  <button onclick="openSettingsModal()" id="btn-nav-settings" aria-label="Settings" aria-haspopup="dialog" class="w-8 h-8 rounded-full bg-black/65 backdrop-blur-md border border-white/25 flex items-center justify-center text-white hover:bg-black/80 shadow-md transition shrink-0">
+                    <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                  </button>
+                  <!-- Hidden legacy toolbar buttons for JS compatibility -->
+                  <div class="hidden" aria-hidden="true">
+                    <button type="button" onclick="openTrainModelModal()" id="btn-train-ai-model"></button>
+                    <button type="button" onclick="describeActiveCameraSceneNow()" id="btn-nav-describe-now"></button>
+                    <button type="button" onclick="toggleHighContrastMode()" id="btn-contrast-mode"><span id="contrast-mode-icon">☀️</span></button>
+                    <button type="button" onclick="toggleNightVisionMode()" id="btn-night-vision"><span id="nightvision-mode-icon">🌙</span></button>
+                    <button type="button" onclick="toggleCameraFeed()" id="btn-toggle-camera"><span id="camera-toggle-icon">📷</span></button>
                   </div>
-                  <div class="flex flex-col text-left min-w-0 flex-1 pr-2">
-                    <span id="nav-step-label" class="text-[9px] font-bold text-orange-400 uppercase tracking-wider truncate">
-                      Walking Route
-                    </span>
-                    <h2 id="nav-instruction-text" class="text-xs font-bold text-white tracking-tight leading-snug line-clamp-1">
-                      Walk straight along the pathway
-                    </h2>
+                </div>
+              </div>
+
+              <!-- Slim Single-Line Selected Walking Direction Strip -->
+              <div class="bg-white rounded-2xl py-2 px-3 border border-slate-200 shadow-lg flex items-center justify-between text-black" role="region" aria-label="Selected Route Step">
+                <div class="flex items-center space-x-2 min-w-0 flex-1">
+                  <div id="nav-maneuver-icon" class="w-6 h-6 rounded-full bg-orange-500 text-white flex items-center justify-center font-black text-xs shrink-0" aria-hidden="true">↑</div>
+                  <div class="flex flex-col text-left min-w-0 flex-1">
+                    <span id="nav-step-label" class="text-[9px] font-extrabold text-orange-600 uppercase tracking-wider truncate">Walking Route</span>
+                    <h2 id="nav-instruction-text" class="text-xs font-extrabold text-black leading-tight truncate">Follow walking path</h2>
                   </div>
                 </div>
                 <div class="flex items-baseline space-x-0.5 pl-2 shrink-0">
-                  <span id="nav-distance-num" class="text-xl font-black text-white">0</span>
-                  <span class="text-[10px] font-bold text-slate-300">m</span>
+                  <span id="nav-distance-num" class="text-base font-black text-black">0</span>
+                  <span class="text-[10px] font-bold text-black">m</span>
                 </div>
               </div>
 
-              <!-- Full-Width Friendly Guidance Alert Card (No horizontal squeezing!) -->
-              <div id="nav-lidar-corridor-hud" class="w-full py-2 px-3 rounded-2xl bg-black/75 backdrop-blur-md border border-emerald-500/50 text-white shadow-lg flex flex-col space-y-0.5">
-                <div class="flex items-center space-x-2 min-w-0 w-full">
-                  <span id="nav-direction-arrow" class="text-lg text-emerald-400 font-extrabold select-none shrink-0">⬆️</span>
-                  <span id="nav-corridor-status" class="text-xs font-extrabold text-emerald-300 leading-snug flex-1">Walk straight • Path is clear</span>
+              <!-- Single Real-Time Obstacle & Walking Direction Pill -->
+              <div id="nav-lidar-corridor-hud" class="w-full py-1.5 px-3 rounded-2xl bg-black/70 backdrop-blur-md border border-emerald-500/50 text-white shadow-md flex items-center justify-between gap-2" role="region" aria-label="Real-Time Obstacle Guidance" aria-live="assertive">
+                <div class="flex items-center space-x-2 min-w-0 flex-1">
+                  <span id="nav-direction-arrow" class="text-base font-extrabold select-none shrink-0">⏳</span>
+                  <span id="nav-corridor-status" class="text-xs font-extrabold text-emerald-300 leading-snug truncate">Loading live vision…</span>
                 </div>
-                <div class="flex items-center justify-between text-[10px] text-slate-300 pl-7 gap-2">
-                  <span id="nav-depth-reading" class="truncate">Ahead: <strong id="nav-depth-meters" class="text-white">Clear (&gt;3m)</strong></span>
-                  <span id="nav-lateral-lanes" class="text-emerald-300 font-semibold truncate text-right">Clear path</span>
-                </div>
+                <span id="nav-depth-reading" class="text-[10px] text-slate-300 shrink-0"><strong id="nav-depth-meters" class="text-white">--</strong></span>
+                <span id="nav-lateral-lanes" class="hidden"></span>
               </div>
             </div>
 
-            <!-- Open Center Camera Viewport Spacer (Lets user see live camera, 3D cuboids, green corridor & ByteTrack IDs clearly) -->
-            <div class="flex-1 min-h-[110px] pointer-events-none" aria-hidden="true"></div>
+            <!-- OPEN 80% CAMERA VIEWPORT SPACER -->
+            <div class="flex-1 min-h-[300px] pointer-events-none" aria-hidden="true"></div>
 
-            <!-- Sleek Compact Bottom Smart Tray (Combines Mini Radar, Status Chips, Steps & Path Choice in 1 clean card) -->
-            <div class="relative z-20 flex flex-col space-y-1.5">
-              <div class="w-full p-2.5 rounded-2xl bg-black/75 backdrop-blur-md border border-white/15 text-white shadow-xl flex flex-col space-y-2">
-                <!-- Row 1: Compact Local Radar + Status Pills -->
-                <div class="flex items-center justify-between gap-2">
-                  <!-- Mini Radar -->
-                  <div id="nav-mini-radar-container" class="flex items-center space-x-2 min-w-0 flex-1">
-                    <canvas id="nav-radar-canvas" width="76" height="40" class="rounded-lg bg-black/70 border border-white/15 shrink-0"></canvas>
-                    <div class="flex flex-col text-left min-w-0 flex-1">
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-[9px] font-bold text-slate-300 uppercase tracking-wider">Radar</span>
-                        <span id="nav-radar-count-badge" class="px-1.5 py-0.2 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">0 nearby</span>
-                      </div>
-                      <span id="nav-radar-summary" class="text-[11px] font-bold text-emerald-300 truncate">Clear path ahead</span>
-                    </div>
-                  </div>
-                  <!-- Compact Steps Counter -->
-                  <div id="nav-pedometer-cadence-chip" class="flex flex-col items-end shrink-0 text-right bg-white/5 px-2 py-1 rounded-xl border border-white/10">
-                    <span id="nav-cadence-text" class="text-[10px] font-bold text-amber-300 whitespace-nowrap">👟 <strong id="real-steps-display" class="text-white">0</strong> steps • <strong id="real-dist-display" class="text-white">0.0m</strong></span>
-                    <span id="nav-pace-pill" class="text-[9px] text-slate-300 font-semibold">0 steps/min</span>
-                  </div>
-                </div>
-
-                <!-- Row 2: Live Environment Status Chips & Simple Path Switcher -->
-                <div id="nav-dual-move-hud" class="flex flex-col space-y-1.5 pt-1.5 border-t border-white/10" role="region" aria-label="Path Choice, Ground Surface, Traffic Signal, and Pedestrian Tracker">
-                  <div class="flex items-center justify-between gap-1 flex-wrap">
-                    <div class="flex items-center gap-1 flex-wrap">
-                      <span id="nav-depth-hole-badge" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Ground: Flat</span>
-                      <span id="nav-people-around-badge" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-sky-500/20 text-sky-300 border border-sky-500/30">👥 0 People</span>
-                      <span id="nav-traffic-light-badge" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-slate-500/25 text-slate-200 border border-slate-400/30">🚦 No Signal</span>
-                    </div>
-                    <button type="button" onclick="openTrainModelModal()" class="px-2 py-0.5 rounded-full text-[9px] font-bold bg-orange-500/25 text-orange-300 border border-orange-400/40 hover:bg-orange-500/40 transition">
-                      🧠 Teach AI
-                    </button>
-                  </div>
-
-                  <div class="grid grid-cols-2 gap-1.5">
-                    <button type="button" id="btn-move-normal-walk" onclick="selectDualMovePath('normal_walk', true)" aria-label="Move 1: Normal surface walk to Bus Stop" class="py-1 px-2 rounded-xl bg-emerald-600/35 border border-emerald-400 text-left flex items-center space-x-1.5 transition active:scale-95">
-                      <span class="text-xs shrink-0" aria-hidden="true">🚶</span>
-                      <div class="flex flex-col min-w-0">
-                        <span class="text-[10px] font-bold text-white leading-tight truncate">Bus Stop Walk</span>
-                        <span class="text-[8px] text-emerald-200 truncate">Surface Path</span>
-                      </div>
-                    </button>
-                    <button type="button" id="btn-move-tunnel-down" onclick="selectDualMovePath('tunnel_down', true)" aria-label="Move 2: Use tunnel going down into underpass" class="py-1 px-2 rounded-xl bg-white/10 border border-white/20 text-left flex items-center space-x-1.5 transition active:scale-95">
-                      <span class="text-xs shrink-0" aria-hidden="true">🚇</span>
-                      <div class="flex flex-col min-w-0">
-                        <span class="text-[10px] font-bold text-white leading-tight truncate">Tunnel Down</span>
-                        <span class="text-[8px] text-slate-300 truncate">Underpass Path</span>
-                      </div>
-                    </button>
-                  </div>
-                  <div id="nav-dual-move-status" class="text-[9px] font-medium text-slate-300 truncate">
-                    Mode: Surface walk to Bus Stop • AI watching path &amp; signs
-                  </div>
-                </div>
+            <!-- Hidden legacy tray elements preserved so existing helper functions never throw -->
+            <div class="hidden" aria-hidden="true">
+              <div id="nav-mini-radar-container">
+                <canvas id="nav-radar-canvas" width="76" height="40"></canvas>
+                <span id="nav-radar-count-badge">0 nearby</span>
+                <span id="nav-radar-summary">Clear</span>
+              </div>
+              <div id="nav-pedometer-cadence-chip">
+                <span id="nav-cadence-text"><strong id="real-steps-display">0</strong><strong id="real-dist-display">0.0m</strong></span>
+                <span id="nav-pace-pill">0 steps/min</span>
+              </div>
+              <div id="nav-dual-move-hud">
+                <span id="nav-depth-hole-badge">Ground: Flat</span>
+                <span id="nav-people-around-badge">0 People</span>
+                <span id="nav-traffic-light-badge">No Signal</span>
+                <button type="button" id="btn-move-normal-walk"></button>
+                <button type="button" id="btn-move-tunnel-down"></button>
+                <div id="nav-dual-move-status"></div>
               </div>
             </div>
 
-            <!-- Bottom Hands-Free Voice Interaction Hub for Blind Pedestrians -->
-            <div class="mobile-safe-footer relative z-20 flex flex-col items-center justify-center pt-1.5 pb-0.5">
-              <!-- Large Tactile Voice Mic Button (Tap to talk or ask anything) -->
-              <button onclick="triggerVoiceAssistant()" id="nav-floating-mic-btn" aria-label="Tap to speak. Ask anything, say Yes, No, Repeat, or Stop." class="w-16 h-16 rounded-full bg-black text-white border-4 border-orange-500 flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition focus:ring-4 focus:ring-orange-400/50 relative group shrink-0">
-                <span class="absolute -inset-1 rounded-full bg-orange-500/30 animate-ping group-hover:opacity-100 opacity-60"></span>
-                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-orange-400 relative z-10 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
-              </button>
-              <p class="text-[11px] text-white text-center font-semibold drop-shadow mt-1">
+            <!-- Bottom Hands-Free Microphone Dock -->
+            <div class="mobile-safe-footer relative z-20 flex flex-col items-center justify-center pt-1 pb-0.5">
+              <p id="nav-voice-caption" class="text-[11px] text-slate-200 text-center font-semibold drop-shadow mb-1.5 max-w-full truncate px-2">
                 Tap mic to speak or ask anything
               </p>
+              <button onclick="triggerVoiceAssistant()" id="nav-floating-mic-btn" aria-label="Tap to speak. Ask what is ahead, read signs, where am I, or stop." class="w-16 h-16 rounded-full bg-black/90 text-white border-4 border-orange-500 flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition focus:ring-4 focus:ring-orange-400/50 relative group shrink-0">
+                <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" class="w-8 h-8 text-orange-400 relative z-10 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z"/></svg>
+              </button>
             </div>
           </div>
 
@@ -1694,20 +1630,9 @@
         if (hapticPattern && Array.isArray(hapticPattern)) {
           triggerHaptic(hapticPattern);
         }
-        // If CRITICAL_STOP is active, suppress lower-priority guidance (priority > 2)
-        if (this.hazardSeverity === 'CRITICAL_STOP' && priority > 2) {
-          console.log('[SafetyEngine] Suppressing lower-priority guidance due to CRITICAL_STOP:', text);
-          return false;
-        }
-        const now = Date.now();
-        if (this.lastSpeechText === text && (now - this.lastSpeechTime < 2800)) {
-          return false;
-        }
-        this.lastSpeechText = text;
-        this.lastSpeechTime = now;
-        this.activePriority = priority;
-        speakText(text);
-        return true;
+        // Map legacy priorities (1=critical, 2=nav, 3=info) to BlindAudio single-voice priority (0=safety, 1=nav, 2=obstacle, 3=info)
+        const mappedPrio = priority <= 1 ? 0 : priority === 2 ? 1 : 2;
+        return speakText(text, mappedPrio, false);
       }
     };
     if (typeof window !== 'undefined') {
@@ -2654,77 +2579,216 @@
       return parseFloat((R * c).toFixed(2));
     }
 
-    async function fetchRealOsrmRoute(startLat, startLon, destLat, destLon, destTitle) {
-      try {
-        const url = `https://router.project-osrm.org/route/v1/foot/${startLon},${startLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`;
-        const res = await fetch(url);
-        if (res.ok) {
-          const data = await res.json();
-          if (data && data.routes && data.routes[0]) {
-            const r = data.routes[0];
-            const distKm = parseFloat((r.distance / 1000).toFixed(2));
-            const estMin = Math.max(1, Math.round(r.duration / 60));
-            const routeCoords = (r.geometry && r.geometry.coordinates)
-              ? r.geometry.coordinates.map(c => [c[1], c[0]])
-              : null;
+    let lastFreshGpsAt = 0;
+    let gpsPermissionBlocked = false;
 
-            const legs = r.legs || [];
-            let waypoints = [];
-            if (legs[0] && legs[0].steps && legs[0].steps.length > 0) {
-              waypoints = legs[0].steps.map((st) => {
-                const stepMeters = Math.max(1, Math.round(st.distance));
-                const streetName = st.name || destTitle;
-                const mType = st.maneuver ? st.maneuver.type : 'continue';
-                const mMod = st.maneuver ? st.maneuver.modifier : '';
-                let maneuverText = "Walk straight";
-                let icon = "↑";
-                let instruction = `Continue along ${streetName}`;
+    async function ensureFreshUserGps(timeoutMs = 1200) {
+      const now = Date.now();
+      if (gpsPermissionBlocked || !navigator.geolocation) {
+        return { lat: userGps.lat, lon: userGps.lon };
+      }
+      if (userGps.isRealGps && (now - lastFreshGpsAt) < 20000) {
+        return { lat: userGps.lat, lon: userGps.lon };
+      }
+      return new Promise(resolve => {
+        let settled = false;
+        const done = () => {
+          if (settled) return;
+          settled = true;
+          resolve({ lat: userGps.lat, lon: userGps.lon });
+        };
+        const timer = setTimeout(done, timeoutMs);
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            clearTimeout(timer);
+            handleGpsSuccess(pos);
+            lastFreshGpsAt = Date.now();
+            done();
+          },
+          (err) => {
+            clearTimeout(timer);
+            if (err && err.code === 1) gpsPermissionBlocked = true;
+            done();
+          },
+          { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 15000 }
+        );
+      });
+    }
 
-                if (mType === 'depart') {
-                  maneuverText = `Head toward ${streetName}`;
-                  instruction = `Start walking on ${streetName}`;
-                  icon = "↑";
-                } else if (mType === 'arrive') {
-                  maneuverText = "Destination reached";
-                  instruction = `Arrived at ${destTitle}`;
-                  icon = "★";
-                } else if (mType === 'turn' || mType === 'fork' || mType === 'end of road') {
-                  if (mMod && mMod.includes('left')) {
-                    maneuverText = "Turn left";
-                    instruction = `Turn left onto ${streetName}`;
-                    icon = "←";
-                  } else if (mMod && mMod.includes('right')) {
-                    maneuverText = "Turn right";
-                    instruction = `Turn right onto ${streetName}`;
-                    icon = "→";
-                  }
-                } else if (mType === 'roundabout') {
-                  maneuverText = "Enter roundabout";
-                  instruction = `Take exit onto ${streetName}`;
-                  icon = "↻";
-                }
+    /**
+     * Location-aware open-source place search (Photon + Nominatim bounded around user's real GPS).
+     * Guarantees searching "Origo" finds the Origo near your current location, NOT another country.
+     */
+    async function searchLocalPlacesNearUser(rawQuery, originLat, originLon, limit = 6) {
+      const query = (rawQuery || '').trim();
+      if (!query) return [];
+      const lat = typeof originLat === 'number' && !Number.isNaN(originLat) ? originLat : userGps.lat;
+      const lon = typeof originLon === 'number' && !Number.isNaN(originLon) ? originLon : userGps.lon;
 
-                return {
-                  instruction: instruction,
-                  distance: stepMeters,
-                  maneuver: maneuverText,
-                  icon: icon
-                };
-              }).filter(st => st.distance > 0 || st.maneuver === 'Destination reached');
-            }
+      const normalizeItems = [];
+      const addCandidate = (name, sub, cLat, cLon, source) => {
+        const pLat = parseFloat(cLat);
+        const pLon = parseFloat(cLon);
+        if (Number.isNaN(pLat) || Number.isNaN(pLon)) return;
+        const distKm = calculateHaversineKm(lat, lon, pLat, pLon);
+        // Deduplicate within ~100m
+        const dup = normalizeItems.find(x => calculateHaversineKm(x.lat, x.lon, pLat, pLon) < 0.1);
+        if (dup) return;
+        normalizeItems.push({
+          name: (name || query).trim(),
+          subtitle: (sub || '').trim(),
+          lat: pLat,
+          lon: pLon,
+          distKm,
+          source
+        });
+      };
 
-            if (waypoints.length > 0) {
-              return {
-                distKm,
-                estMin,
-                waypoints,
-                routeCoords
-              };
+      // 1. Query Photon (lat/lon biased OSM POI search) + Nominatim bounded local box (~30km) in parallel
+      const vbLocal = `${(lon - 0.32).toFixed(4)},${(lat + 0.32).toFixed(4)},${(lon + 0.32).toFixed(4)},${(lat - 0.32).toFixed(4)}`;
+      const photonUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(query)}&lat=${lat.toFixed(5)}&lon=${lon.toFixed(5)}&limit=8`;
+      const nomBoundedUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(query)}&viewbox=${vbLocal}&bounded=1&limit=8&addressdetails=1`;
+
+      const [photonRes, nomRes] = await Promise.allSettled([
+        fetch(photonUrl, { headers: { 'Accept': 'application/json' } }).then(r => r.ok ? r.json() : null),
+        fetch(nomBoundedUrl, { headers: { 'Accept-Language': 'en' } }).then(r => r.ok ? r.json() : null)
+      ]);
+
+      if (photonRes.status === 'fulfilled' && photonRes.value && Array.isArray(photonRes.value.features)) {
+        for (const f of photonRes.value.features) {
+          const coords = f.geometry && f.geometry.coordinates;
+          const p = f.properties || {};
+          if (!coords || coords.length < 2) continue;
+          const pName = p.name || p.street || query;
+          const subParts = [
+            p.street ? (p.housenumber ? `${p.street} ${p.housenumber}` : p.street) : '',
+            p.city || p.town || p.village || p.district || '',
+            p.country || ''
+          ].filter(Boolean);
+          addCandidate(pName, subParts.join(', '), coords[1], coords[0], 'photon');
+        }
+      }
+
+      if (nomRes.status === 'fulfilled' && Array.isArray(nomRes.value)) {
+        for (const item of nomRes.value) {
+          const mainName = item.name || (item.display_name ? item.display_name.split(',')[0] : query);
+          const subName = item.display_name ? item.display_name.split(',').slice(1, 3).join(', ').trim() : '';
+          addCandidate(mainName, subName, item.lat, item.lon, 'nominatim-local');
+        }
+      }
+
+      // 2. If still nothing close (< 35km), try city-qualified Nominatim query
+      const hasNearby = normalizeItems.some(x => x.distKm <= 35);
+      if (!hasNearby) {
+        const cityHint = (userGps.city && userGps.city !== 'Current City') ? `, ${userGps.city}` : '';
+        try {
+          const q2 = `${query}${cityHint}`;
+          const res2 = await fetch(
+            `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(q2)}&viewbox=${vbLocal}&limit=8&addressdetails=1`,
+            { headers: { 'Accept-Language': 'en' } }
+          );
+          if (res2.ok) {
+            const list2 = await res2.json();
+            if (Array.isArray(list2)) {
+              for (const item of list2) {
+                const mainName = item.name || (item.display_name ? item.display_name.split(',')[0] : query);
+                const subName = item.display_name ? item.display_name.split(',').slice(1, 3).join(', ').trim() : '';
+                addCandidate(mainName, subName, item.lat, item.lon, 'nominatim-city');
+              }
             }
           }
+        } catch (_) {}
+      }
+
+      // Sort strongly by real distance from user's current location (local matches < 30km always first!)
+      const qLower = query.toLowerCase();
+      normalizeItems.sort((a, b) => {
+        const aLocal = a.distKm <= 30 ? 0 : 1;
+        const bLocal = b.distKm <= 30 ? 0 : 1;
+        if (aLocal !== bLocal) return aLocal - bLocal;
+
+        // Within local area, prefer exact/name match while still prioritizing closeness
+        const aExact = a.name.toLowerCase() === qLower ? -2 : (a.name.toLowerCase().includes(qLower) ? -0.5 : 0);
+        const bExact = b.name.toLowerCase() === qLower ? -2 : (b.name.toLowerCase().includes(qLower) ? -0.5 : 0);
+        return (a.distKm + aExact) - (b.distKm + bExact);
+      });
+
+      return normalizeItems.slice(0, limit);
+    }
+
+    async function fetchRealOsrmRoute(startLat, startLon, destLat, destLon, destTitle) {
+      const footUrls = [
+        `https://routing.openstreetmap.de/routed-foot/route/v1/foot/${startLon},${startLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`,
+        `https://router.project-osrm.org/route/v1/foot/${startLon},${startLat};${destLon},${destLat}?overview=full&geometries=geojson&steps=true`
+      ];
+      for (const url of footUrls) {
+        try {
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            if (data && data.routes && data.routes[0]) {
+              const r = data.routes[0];
+              const distKm = parseFloat((r.distance / 1000).toFixed(2));
+              const estMin = Math.max(1, Math.round(r.duration / 60));
+              const routeCoords = (r.geometry && r.geometry.coordinates)
+                ? r.geometry.coordinates.map(c => [c[1], c[0]])
+                : null;
+
+              const legs = r.legs || [];
+              let waypoints = [];
+              if (legs[0] && legs[0].steps && legs[0].steps.length > 0) {
+                waypoints = legs[0].steps.map((st) => {
+                  const stepMeters = Math.max(1, Math.round(st.distance));
+                  const streetName = st.name || destTitle;
+                  const mType = st.maneuver ? st.maneuver.type : 'continue';
+                  const mMod = st.maneuver ? st.maneuver.modifier : '';
+                  const loc = st.maneuver && st.maneuver.location ? st.maneuver.location : null;
+                  let maneuverText = "Walk straight";
+                  let icon = "↑";
+                  let instruction = `Continue along ${streetName}`;
+
+                  if (mType === 'depart') {
+                    maneuverText = `Head toward ${streetName}`;
+                    instruction = `Start walking on ${streetName}`;
+                    icon = "↑";
+                  } else if (mType === 'arrive') {
+                    maneuverText = "Destination reached";
+                    instruction = `Arrived at ${destTitle}`;
+                    icon = "★";
+                  } else if (mType === 'turn' || mType === 'fork' || mType === 'end of road') {
+                    if (mMod && mMod.includes('left')) {
+                      maneuverText = "Turn left";
+                      instruction = `Turn left onto ${streetName}`;
+                      icon = "←";
+                    } else if (mMod && mMod.includes('right')) {
+                      maneuverText = "Turn right";
+                      instruction = `Turn right onto ${streetName}`;
+                      icon = "→";
+                    }
+                  } else if (mType === 'roundabout') {
+                    maneuverText = "Enter roundabout";
+                    instruction = `Take exit onto ${streetName}`;
+                    icon = "↻";
+                  }
+
+                  return {
+                    instruction: instruction,
+                    distance: stepMeters,
+                    maneuver: maneuverText,
+                    icon: icon,
+                    lat: loc ? loc[1] : destLat,
+                    lon: loc ? loc[0] : destLon
+                  };
+                }).filter(st => st.distance > 0 || st.maneuver === 'Destination reached');
+              }
+              if (waypoints.length > 0) {
+                return { distKm, estMin, waypoints, routeCoords };
+              }
+            }
+          }
+        } catch (err) {
+          console.warn('[OSRM] Foot route endpoint failed, trying next:', err.message);
         }
-      } catch (err) {
-        console.warn("[OSRM] Pedestrian routing fetch:", err);
       }
 
       // Haversine direct calculation fallback if offline
@@ -2763,9 +2827,11 @@
       const pTitle = document.getElementById('preview-destination-title');
       const pSub = document.getElementById('preview-destination-sub');
       if (pTitle) pTitle.innerText = title;
-      if (pSub) pSub.innerText = "Calculating real pedestrian walking route...";
+      if (pSub) pSub.innerText = "Checking your current GPS location & walking route…";
       navigateTo('routePreview');
 
+      // ALWAYS verify/refresh current GPS location quickly before calculating pedestrian route
+      await ensureFreshUserGps(1200);
       const routeData = await fetchRealOsrmRoute(userGps.lat, userGps.lon, destLat, destLon, title);
 
       activeDestination = {
@@ -2791,6 +2857,47 @@
     }
 
     // ==================== INTERACTIVE LEAFLET MAPS ====================
+    let searchMiniLeafletMap = null;
+    let searchMiniUserMarker = null;
+
+    async function initSearchMiniLeafletMap() {
+      const mapEl = document.getElementById('search-mini-leaflet-map');
+      if (!mapEl || typeof L === 'undefined') return;
+      try {
+        await ensureFreshUserGps(2500);
+        if (!searchMiniLeafletMap) {
+          searchMiniLeafletMap = L.map('search-mini-leaflet-map', {
+            zoomControl: false,
+            attributionControl: false
+          }).setView([userGps.lat, userGps.lon], 14);
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19
+          }).addTo(searchMiniLeafletMap);
+        } else {
+          searchMiniLeafletMap.setView([userGps.lat, userGps.lon], 14);
+        }
+
+        if (searchMiniUserMarker) searchMiniLeafletMap.removeLayer(searchMiniUserMarker);
+        const userIcon = L.divIcon({
+          className: 'leaflet-user-div-icon',
+          html: '<div style="width:16px;height:16px;border-radius:50%;background:#2563EB;border:3px solid #FFFFFF;box-shadow:0 0 10px rgba(37,99,235,0.85);"></div>',
+          iconSize: [16, 16],
+          iconAnchor: [8, 8]
+        });
+        searchMiniUserMarker = L.marker([userGps.lat, userGps.lon], { icon: userIcon }).addTo(searchMiniLeafletMap);
+
+        const origInput = document.getElementById('origin-location-input');
+        if (origInput && userGps.street && userGps.street !== 'Current Street') {
+          origInput.value = userGps.street;
+        }
+        setTimeout(() => {
+          if (searchMiniLeafletMap) searchMiniLeafletMap.invalidateSize();
+        }, 120);
+      } catch (e) {
+        console.warn('[SearchMiniMap] notice:', e);
+      }
+    }
+
     function initRouteLeafletMap() {
       const mapEl = document.getElementById('route-map-leaflet');
       const loadingEl = document.getElementById('route-map-loading');
@@ -3613,46 +3720,41 @@
 
     async function startAlwaysOpenBackCamera() {
       const video = document.getElementById('nav-live-video');
-      const obsVideo = document.getElementById('obstacle-live-video');
-      const crossVideo = document.getElementById('crosswalk-live-video');
       const descVideo = document.getElementById('describe-live-video');
       const cameraPrompt = document.getElementById('nav-camera-prompt');
       const descPrompt = document.getElementById('describe-camera-prompt');
       const descLiveBadge = document.getElementById('describe-live-badge');
 
-      // Attempt to access user device environment (rear) camera
+      // Unlock spatial audio & single-voice engine on gesture
+      if (window.BlindAudio) window.BlindAudio.unlock();
+
+      // Request lightweight 640x480@30fps stream (prevents GPU decode lag while matching COCO-SSD input)
       try {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           if (!liveCameraStream) {
-            liveCameraStream = await navigator.mediaDevices.getUserMedia({
-              video: {
-                facingMode: { ideal: "environment" },
-                width: { ideal: 1280 },
-                height: { ideal: 720 }
-              },
-              audio: false
-            });
+            try {
+              liveCameraStream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                  facingMode: { ideal: "environment" },
+                  width: { ideal: 640 },
+                  height: { ideal: 480 },
+                  frameRate: { ideal: 30, max: 30 }
+                },
+                audio: false
+              });
+            } catch (_) {
+              liveCameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+            }
           }
           if (liveCameraStream) {
-            if (video) {
-              video.srcObject = liveCameraStream;
-              video.classList.remove('hidden');
-              try { await video.play(); } catch(e){}
-            }
-            if (obsVideo) {
-              obsVideo.srcObject = liveCameraStream;
-              obsVideo.classList.remove('hidden');
-              try { await obsVideo.play(); } catch(e){}
-            }
-            if (crossVideo) {
-              crossVideo.srcObject = liveCameraStream;
-              crossVideo.classList.remove('hidden');
-              try { await crossVideo.play(); } catch(e){}
-            }
-            if (descVideo) {
-              descVideo.srcObject = liveCameraStream;
-              descVideo.classList.remove('hidden');
-              try { await descVideo.play(); } catch(e){}
+            // Attach ONLY to the active video element to avoid 4x parallel video decode lag
+            const targetVideo = activeRoute === 'describeAround' && descVideo ? descVideo : video;
+            if (targetVideo) {
+              if (targetVideo.srcObject !== liveCameraStream) {
+                targetVideo.srcObject = liveCameraStream;
+              }
+              targetVideo.classList.remove('hidden');
+              try { await targetVideo.play(); } catch(e){}
             }
             isRealCameraActive = true;
             currentCameraMode = 'real';
@@ -3660,7 +3762,7 @@
             if (descPrompt) descPrompt.classList.add('hidden');
             if (descLiveBadge) descLiveBadge.classList.remove('hidden');
             updateCameraStatusUI(true);
-            announceToScreenReader("Back camera stream active. Continuous YOLO object detection running.");
+            announceToScreenReader("Live camera active. Fast real-time detection running.");
           }
         }
       } catch (err) {
@@ -3671,39 +3773,51 @@
         updateCameraStatusUI(false);
       }
 
-      // Load COCO-SSD model asynchronously if not yet loaded
-      if (!cocoSsdModel && !isCocoLoading && typeof cocoSsd !== 'undefined') {
-        isCocoLoading = true;
-        cocoSsd.load().then(model => {
-          cocoSsdModel = model;
-          isCocoLoading = false;
-          console.log('[COCO-SSD] Real neural object detection model loaded successfully.');
-        }).catch(err => {
-          isCocoLoading = false;
-          console.warn('[COCO-SSD] Error loading model:', err);
+      // Load fast WebGL lite_mobilenet_v2 model via BlindVision (zero first-frame stutter)
+      if (window.BlindVision) {
+        window.BlindVision.loadModel((st, msg) => {
+          const pill = document.getElementById('camera-status-pill');
+          if (pill && st === 'loading') pill.innerText = 'Loading Vision AI…';
+          if (pill && st === 'error') pill.innerText = 'Vision AI error';
+        }).then(m => {
+          if (m) cocoSsdModel = m;
         });
       }
 
-      // Start YOLO perception cycle (5-10 times per second)
-      if (!yoloDetectionInterval) {
-        yoloDetectionInterval = setInterval(runYoloPerceptionCycle, 180);
+      // Non-blocking adaptive perception loop (schedules next frame ONLY after current finishes -> ZERO LAG)
+      if (!window.__blindVisionLoopActive) {
+        window.__blindVisionLoopActive = true;
+        const stepLoop = async () => {
+          if (!window.__blindVisionLoopActive) return;
+          if (activeRoute === 'activeNavigation' || activeRoute === 'crosswalkSafety') {
+            await runYoloPerceptionCycle();
+          }
+          yoloDetectionInterval = setTimeout(stepLoop, 75);
+        };
+        stepLoop();
       }
 
-      // Start periodic Signboard OCR scan (every 5 seconds)
+      // Pre-warm persistent Tesseract OCR worker & run light background scan every 9s (no camera stutter)
+      if (window.BlindOCR) {
+        window.BlindOCR.initWorker();
+      }
       if (!signboardDetectionInterval) {
-        signboardDetectionInterval = setInterval(() => triggerSignboardScan(true), 5000);
+        signboardDetectionInterval = setInterval(() => {
+          if (activeRoute === 'activeNavigation' && isRealCameraActive) {
+            triggerSignboardScan(true);
+          }
+        }, 9000);
       }
-
-      // Initial signboard check
-      setTimeout(() => triggerSignboardScan(true), 1200);
     }
 
     function stopAlwaysOpenBackCamera() {
+      window.__blindVisionLoopActive = false;
       if (liveCameraStream) {
         liveCameraStream.getTracks().forEach(t => t.stop());
         liveCameraStream = null;
       }
       if (yoloDetectionInterval) {
+        clearTimeout(yoloDetectionInterval);
         clearInterval(yoloDetectionInterval);
         yoloDetectionInterval = null;
       }
@@ -4880,12 +4994,105 @@
 
     async function runYoloPerceptionCycle() {
       if (activeRoute !== 'activeNavigation' && activeRoute !== 'crosswalkSafety') return;
-      simWalkFrame++;
+      if (isDetectingFrame) return;
 
       const isCrosswalkScreen = activeRoute === 'crosswalkSafety';
       const canvas = document.getElementById(isCrosswalkScreen ? 'crosswalk-yolo-canvas' : 'nav-yolo-canvas');
       const video = document.getElementById(isCrosswalkScreen ? 'crosswalk-live-video' : 'nav-live-video');
-      if (!canvas) return;
+      if (!canvas || !window.BlindVision) return;
+
+      isDetectingFrame = true;
+      try {
+        const result = await window.BlindVision.detectFrame(video, canvas);
+        if (!result) return;
+
+        const { status, objects, guidance } = result;
+        // Keep lastLiveDetections synced with REAL tracked neural detections (zero fake objects)
+        lastLiveDetections = objects.map(o => ({
+          ...o,
+          label: o.displayLabel || o.label,
+          rawClass: o.label
+        }));
+
+        if (typeof UnifiedSafetyEngine !== 'undefined' && status === 'live') {
+          UnifiedSafetyEngine.updateSensor('camera');
+        }
+
+        // Update minimal top status pill honestly
+        const pill = document.getElementById('camera-status-pill');
+        const dot = document.getElementById('nav-live-dot');
+        if (pill) {
+          if (status === 'live') {
+            const people = objects.filter(o => o.label === 'person').length;
+            pill.innerText = objects.length === 0
+              ? 'Live AI • Clear'
+              : people > 0
+                ? `Live AI • ${objects.length} (${people} ${people === 1 ? 'person' : 'people'})`
+                : `Live AI • ${objects.length} nearby`;
+          } else if (status === 'blocked') {
+            pill.innerText = 'Camera blocked';
+          } else if (status === 'loading') {
+            pill.innerText = 'Loading Vision AI…';
+          } else {
+            pill.innerText = 'Camera paused';
+          }
+        }
+        if (dot) {
+          dot.className = status === 'live'
+            ? 'w-2 h-2 rounded-full bg-emerald-400 shrink-0'
+            : status === 'blocked'
+              ? 'w-2 h-2 rounded-full bg-red-500 shrink-0'
+              : 'w-2 h-2 rounded-full bg-amber-400 shrink-0';
+        }
+
+        // Update single clean real-time guidance pill
+        const hud = document.getElementById('nav-lidar-corridor-hud');
+        const arrowEl = document.getElementById('nav-direction-arrow');
+        const statusEl = document.getElementById('nav-corridor-status');
+        const depthEl = document.getElementById('nav-depth-meters');
+
+        if (arrowEl) arrowEl.innerText = guidance.arrow || '⬆️';
+        if (statusEl) {
+          statusEl.innerText = guidance.headline || 'Scanning…';
+          statusEl.className = guidance.level === 'danger'
+            ? 'text-xs font-extrabold text-red-300 leading-snug truncate'
+            : guidance.level === 'caution'
+              ? 'text-xs font-extrabold text-amber-300 leading-snug truncate'
+              : guidance.level === 'clear'
+                ? 'text-xs font-extrabold text-emerald-300 leading-snug truncate'
+                : 'text-xs font-extrabold text-slate-300 leading-snug truncate';
+        }
+        if (hud) {
+          hud.className = guidance.level === 'danger'
+            ? 'w-full py-1.5 px-3 rounded-2xl bg-red-950/85 backdrop-blur-md border border-red-500 text-white shadow-md flex items-center justify-between gap-2'
+            : guidance.level === 'caution'
+              ? 'w-full py-1.5 px-3 rounded-2xl bg-amber-950/80 backdrop-blur-md border border-amber-400/80 text-white shadow-md flex items-center justify-between gap-2'
+              : 'w-full py-1.5 px-3 rounded-2xl bg-black/70 backdrop-blur-md border border-emerald-500/50 text-white shadow-md flex items-center justify-between gap-2';
+        }
+        if (depthEl) {
+          depthEl.innerText = status === 'live'
+            ? (Number.isFinite(guidance.centerDist) && guidance.centerDist < 10 ? `${guidance.centerDist.toFixed(1)}m` : 'Clear')
+            : '--';
+        }
+
+        // Spatial audio earcons + strict single-voice speech
+        if (window.BlindAudio && (status === 'live' || status === 'blocked')) {
+          if (guidance.centerDist < 2.25) {
+            window.BlindAudio.pulseObstacle(guidance.centerDist, guidance.escapePan || 0, Boolean(guidance.isHeadOnly));
+          }
+          if (guidance.spoken) {
+            speakText(guidance.spoken, guidance.priority, false);
+          }
+        }
+      } catch (err) {
+        console.warn('[BlindVision] Detection cycle notice:', err);
+      } finally {
+        isDetectingFrame = false;
+      }
+      return;
+
+      // Legacy fallback block below is intentionally bypassed by BlindVision above
+      simWalkFrame++;
       const ctx = canvas.getContext('2d');
       canvas.width = canvas.clientWidth || 320;
       canvas.height = canvas.clientHeight || 480;
@@ -4894,7 +5101,6 @@
       let activeObjects = [];
       const now = Date.now();
 
-      // Real Camera + COCO-SSD Neural Object Detection + Standing/Moving People + Traffic Lights + Stairs & Poles + Depth Hole & Tunnel + Zebra Crossing + Road Signs
       if (isRealCameraActive && video && video.readyState >= 2 && !isDetectingFrame) {
         isDetectingFrame = true;
         try {
@@ -5779,38 +5985,21 @@
 
       let detected = null;
       try {
-        // Snapshot current video frame if live camera active
-        let frameBase64 = null;
         const video = document.getElementById('nav-live-video');
-        if (isRealCameraActive && video && video.videoWidth) {
-          const snapCanvas = document.createElement('canvas');
-          snapCanvas.width = 640;
-          snapCanvas.height = 360;
-          snapCanvas.getContext('2d').drawImage(video, 0, 0, snapCanvas.width, snapCanvas.height);
-          frameBase64 = snapCanvas.toDataURL('image/jpeg', 0.7);
-        }
-
-        const resp = await fetch('/api/v1/environment/detect-signs', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            imageBase64: frameBase64,
-            userContext: {
-              street: userGps.street || 'Current Street',
-              city: userGps.city || '',
-              heading: userGps.headingCardinal,
-              coords: { lat: userGps.lat, lon: userGps.lon }
-            }
-          })
-        });
-        if (resp.ok) {
-          const json = await resp.json();
-          if (json && json.status === 'success' && json.data) {
-            detected = json.data;
+        if (isRealCameraActive && video && video.videoWidth && window.BlindOCR) {
+          const ocr = await window.BlindOCR.scan(video, !quiet);
+          if (ocr && ocr.ok && ocr.text && ocr.text.length >= 3) {
+            detected = {
+              signs: [{
+                text: ocr.text,
+                type: ocr.isWarning ? 'warning_sign' : 'street_sign'
+              }],
+              summary: `Sign reads: ${ocr.text}`
+            };
           }
         }
       } catch (err) {
-        console.warn("[Signboards] API call error:", err);
+        console.warn("[Signboards] Real OCR error:", err);
       }
 
       // No fake RTU signboard fallback! Real environment only.
@@ -5966,17 +6155,16 @@
         let targetTitle = (dest && (dest.canonicalName || dest.shortName)) || null;
         let targetSub = (dest && dest.subtitle) || null;
 
-        // Try geocoding destination name if no coordinates
+        // Always geocode destination LOCALLY near user's actual GPS (lat, lon) so e.g. "Origo" finds local Origo!
         if ((!targetLat || !targetLon) && targetTitle && !dest?.isNearbySearch) {
           try {
-            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(targetTitle)}&limit=1`);
-            if (res.ok) {
-              const items = await res.json();
-              if (items && items[0]) {
-                targetLat = parseFloat(items[0].lat);
-                targetLon = parseFloat(items[0].lon);
-                targetSub = items[0].display_name.split(',').slice(1, 3).join(',').trim();
-              }
+            const localMatches = await searchLocalPlacesNearUser(targetTitle, lat, lon, 5);
+            if (localMatches && localMatches.length > 0) {
+              const best = localMatches[0];
+              targetTitle = best.name || targetTitle;
+              targetLat = best.lat;
+              targetLon = best.lon;
+              targetSub = best.subtitle || `${best.distKm} km away`;
             }
           } catch(e){}
         }
@@ -5984,15 +6172,12 @@
         // If vague or nearby destination requested ("go somewhere", "take me somewhere", "go there"), search real nearby places
         if (!targetLat || !targetLon) {
           try {
-            const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=park&limit=1&viewbox=${lon-0.03},${lat+0.03},${lon+0.03},${lat-0.03}`);
-            if (res.ok) {
-              const items = await res.json();
-              if (items && items[0]) {
-                targetTitle = items[0].name || items[0].display_name.split(',')[0];
-                targetLat = parseFloat(items[0].lat);
-                targetLon = parseFloat(items[0].lon);
-                targetSub = items[0].display_name.split(',').slice(1, 3).join(',').trim();
-              }
+            const nearby = await searchLocalPlacesNearUser('park', lat, lon, 3);
+            if (nearby && nearby.length > 0) {
+              targetTitle = nearby[0].name;
+              targetLat = nearby[0].lat;
+              targetLon = nearby[0].lon;
+              targetSub = nearby[0].subtitle;
             }
           } catch(e){}
         }
@@ -6747,6 +6932,7 @@
         startVoiceCapture();
       } else if (targetRoute === 'destinationSearch') {
         speakText("Where would you like to go? Speak any destination or place.");
+        setTimeout(() => initSearchMiniLeafletMap(), 120);
       } else if (targetRoute === 'routePreview') {
         speakText(`Route preview to ${activeDestination.title}. ${activeDestination.distanceKm} kilometers, ${activeDestination.estimatedMinutes} minutes.`);
         setTimeout(() => initRouteLeafletMap(), 150);
@@ -6866,88 +7052,67 @@
         if (matches) localMatches++;
       });
 
-      // Debounced live geocode search for ANY real place worldwide
+      // Debounced location-aware local geocode search (Photon + Nominatim bounded around user's real GPS)
       searchDebounceTimer = setTimeout(async () => {
         try {
-          const url = `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&addressdetails=1`;
-          const res = await fetch(url, { headers: { 'Accept-Language': 'en' } });
-          if (res.ok) {
-            const results = await res.json();
-            if (results && results.length > 0) {
-              const newButtons = results.map(item => {
-                const mainName = item.name || item.display_name.split(',')[0];
-                const subName = item.display_name.split(',').slice(1, 3).join(',').trim();
-                const distKm = calculateHaversineKm(userGps.lat, userGps.lon, parseFloat(item.lat), parseFloat(item.lon));
-                const estMin = Math.max(2, Math.round((distKm / 4.8) * 60));
-                const safeMain = mainName.replace(/'/g, "\'");
-                const safeSub = subName.replace(/'/g, "\'");
-                return `
-                  <button onclick="selectRealDestination('${safeMain}', '${safeSub}', ${item.lat}, ${item.lon})"
-                          aria-label="Select destination: ${safeMain}, ${safeSub}, ${distKm} kilometers"
-                          class="bg-white p-3.5 rounded-2xl border border-blue-200 shadow-sm flex items-center justify-between text-left hover:border-blue-500 transition">
-                    <div class="flex items-center space-x-3">
-                      <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm" aria-hidden="true">📍</div>
-                      <div>
-                        <h4 class="font-bold text-slate-900 text-sm">${mainName}</h4>
-                        <p class="text-xs text-slate-600">${subName || 'Global Destination'} • ${distKm} km</p>
-                      </div>
+          await ensureFreshUserGps(2500);
+          const results = await searchLocalPlacesNearUser(query, userGps.lat, userGps.lon, 6);
+          if (results && results.length > 0) {
+            const newButtons = results.map(item => {
+              const mainName = item.name;
+              const subName = item.subtitle || 'Nearby destination';
+              const distKm = item.distKm;
+              const estMin = Math.max(1, Math.round((distKm / 4.8) * 60));
+              const safeMain = mainName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+              const safeSub = subName.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+              return `
+                <button onclick="selectRealDestination('${safeMain}', '${safeSub}', ${item.lat}, ${item.lon})"
+                        aria-label="Select destination: ${safeMain}, ${safeSub}, ${distKm} kilometers"
+                        class="bg-white p-3.5 rounded-2xl border border-blue-200 shadow-sm flex items-center justify-between text-left hover:border-blue-500 transition">
+                  <div class="flex items-center space-x-3 min-w-0">
+                    <div class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold text-sm shrink-0" aria-hidden="true">📍</div>
+                    <div class="min-w-0">
+                      <h4 class="font-bold text-slate-900 text-sm truncate">${mainName}</h4>
+                      <p class="text-xs text-slate-600 truncate">${subName} • ${distKm} km</p>
                     </div>
-                    <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded-lg">${estMin} min</span>
-                  </button>
-                `;
-              }).join('');
+                  </div>
+                  <span class="text-xs font-bold text-blue-700 bg-blue-50 px-2 py-1 rounded-lg shrink-0">${estMin} min</span>
+                </button>
+              `;
+            }).join('');
 
-              list.innerHTML = newButtons;
-              announceToScreenReader(`${results.length} real destinations found for ${query}`);
-            }
+            list.innerHTML = newButtons;
+            announceToScreenReader(`${results.length} nearby destinations found for ${query}. Closest is ${results[0].name}, ${results[0].distKm} kilometers away.`);
           }
         } catch (err) {
-          console.warn('[Nominatim] Destination search error:', err.message);
+          console.warn('[LocalSearch] Destination search error:', err.message);
         }
-      }, 350);
+      }, 300);
     }
 
     async function selectDestination(title, sub) {
       triggerHaptic([60]);
+      // Redirect immediately to Route Preview so tap feels instant
       currentDestinationTitle = title;
-      currentDestinationSub = sub + " • 1.8 km • 22 min • 6 waypoints";
-      const match = (typeof findClientLocationMatch === 'function') ? findClientLocationMatch(title) : null;
-      if (match && match.waypoints) {
-        currentWaypoints = match.waypoints.map(w => ({
-          instruction: w.instruction,
-          distance: w.distanceMeters !== undefined ? w.distanceMeters : (w.distance || 80),
-          maneuver: w.maneuver || 'Head straight',
-          icon: (w.icon === 'arrow.up' || w.icon === '↑') ? '↑' : (w.icon === '↱' ? '↱' : (w.icon === '↰' || w.icon === 'arrow.turn.up.left' ? '↰' : (w.icon === '🚶' ? '🚶' : '★')))
-        }));
-      }
-      document.getElementById('preview-destination-title').innerText = title;
-      document.getElementById('preview-destination-sub').innerText = currentDestinationSub;
-      const startBtn = document.getElementById('start-nav-btn');
-      if (startBtn) startBtn.setAttribute('aria-label', `Start walking navigation to ${title}`);
-
-      // Query Module 2 Routing & Transit API (/api/v1/routes/plan)
-      try {
-        const resp = await fetch('/api/v1/routes/plan', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            origin: isManualOriginActive ? manualOriginName : "Riga Old Town",
-            destination: title,
-            currentGps: { lat: userGps.lat, lon: userGps.lon, street: userGps.street }
-          })
-        });
-        if (resp.ok) {
-          const json = await resp.json();
-          if (json && json.status === 'success' && json.data) {
-            currentRoutePlanData = json.data;
-            populateRoutePreviewArchitectureCards(title, json.data);
-          }
-        }
-      } catch (e) {
-        populateRoutePreviewArchitectureCards(title, null);
-      }
-
+      const pTitle = document.getElementById('preview-destination-title');
+      const pSub = document.getElementById('preview-destination-sub');
+      if (pTitle) pTitle.innerText = title;
+      if (pSub) pSub.innerText = "Finding location & walking route…";
       navigateTo('routePreview');
+
+      await ensureFreshUserGps(1200);
+      const match = (typeof findClientLocationMatch === 'function') ? findClientLocationMatch(title) : null;
+      if (match && typeof match.lat === 'number' && typeof match.lon === 'number') {
+        return selectRealDestination(match.canonicalName || title, sub || match.subtitle || '', match.lat, match.lon);
+      }
+      const localMatches = await searchLocalPlacesNearUser(title, userGps.lat, userGps.lon, 3);
+      if (localMatches && localMatches.length > 0) {
+        const best = localMatches[0];
+        return selectRealDestination(best.name || title, best.subtitle || sub || '', best.lat, best.lon);
+      }
+      // Fallback if completely offline
+      currentDestinationSub = sub || title;
+      if (pSub) pSub.innerText = currentDestinationSub;
     }
 
     function selectCategory(cat) {
@@ -7571,11 +7736,16 @@
 
     function renderActiveWaypoint() {
       const wp = currentWaypoints[currentWaypointIdx] || { instruction: 'Continue toward destination', maneuver: 'Continue straight', icon: '↑' };
-      document.getElementById('nav-step-label').innerText = `Real Route • Step ${currentWaypointIdx + 1} of ${currentWaypoints.length}`;
-      document.getElementById('nav-instruction-text').innerText = wp.instruction;
-      document.getElementById('nav-distance-num').innerText = currentDistance;
-      document.getElementById('nav-maneuver-text').innerText = wp.maneuver;
-      document.getElementById('nav-maneuver-icon').innerText = wp.icon;
+      const stepLbl = document.getElementById('nav-step-label');
+      const instrEl = document.getElementById('nav-instruction-text');
+      const distEl = document.getElementById('nav-distance-num');
+      const maneuverTextEl = document.getElementById('nav-maneuver-text');
+      const maneuverIconEl = document.getElementById('nav-maneuver-icon');
+      if (stepLbl) stepLbl.innerText = `Real Route • Step ${currentWaypointIdx + 1} of ${currentWaypoints.length}`;
+      if (instrEl) instrEl.innerText = wp.instruction;
+      if (distEl) distEl.innerText = currentDistance;
+      if (maneuverTextEl) maneuverTextEl.innerText = wp.maneuver;
+      if (maneuverIconEl) maneuverIconEl.innerText = wp.icon;
     }
 
     function repeatCurrentStep() {
@@ -7996,27 +8166,44 @@
       return { status: onCourse ? 'on_course' : 'off_course', text: guidance, targetBearing, diff };
     }
 
-    // Speech Synthesizer & Accessibility Live Announcer helper
-    function speakText(text) {
+    // Strict Single-Voice Speech Synthesizer (routes everything through BlindAudio -> NEVER overlapping voices)
+    function speakText(text, priority = 1, force = false) {
+      if (!text) return false;
       announceToScreenReader(text);
-      if (!voiceEnabled) return;
+      const cap = document.getElementById('nav-voice-caption');
+      if (!voiceEnabled && !force) return false;
+
+      if (window.BlindAudio) {
+        const spoke = window.BlindAudio.speak(text, priority, { force });
+        if (spoke && cap) cap.innerText = `🔊 ${text}`;
+        return spoke;
+      }
       if ('speechSynthesis' in window) {
         window.speechSynthesis.cancel();
         const utter = new SpeechSynthesisUtterance(text);
-        utter.rate = 1.05;
+        utter.rate = 1.03;
         utter.pitch = 1.0;
         window.speechSynthesis.speak(utter);
+        if (cap) cap.innerText = `🔊 ${text}`;
+        return true;
       }
+      return false;
     }
 
     function toggleAudioSpeech() {
       voiceEnabled = !voiceEnabled;
       const lbl = document.getElementById('speech-status-label');
       const btn = document.getElementById('audio-toggle-btn');
-      lbl.innerText = voiceEnabled ? "Voice: On" : "Voice: Muted";
-      btn.setAttribute('aria-checked', voiceEnabled ? 'true' : 'false');
-      btn.setAttribute('aria-label', voiceEnabled ? 'Voice guidance enabled. Tap to mute voice.' : 'Voice guidance muted. Tap to enable voice.');
-      if (!voiceEnabled && 'speechSynthesis' in window) {
+      const navMuteBtn = document.getElementById('btn-nav-mute');
+      if (lbl) lbl.innerText = voiceEnabled ? "Voice: On" : "Voice: Muted";
+      if (btn) {
+        btn.setAttribute('aria-checked', voiceEnabled ? 'true' : 'false');
+        btn.setAttribute('aria-label', voiceEnabled ? 'Voice guidance enabled. Tap to mute voice.' : 'Voice guidance muted. Tap to enable voice.');
+      }
+      if (navMuteBtn) navMuteBtn.innerText = voiceEnabled ? '🔊' : '🔇';
+      if (window.BlindAudio) {
+        window.BlindAudio.setMuted(!voiceEnabled);
+      } else if (!voiceEnabled && 'speechSynthesis' in window) {
         window.speechSynthesis.cancel();
       }
       announceToScreenReader(voiceEnabled ? "Voice guidance enabled" : "Voice guidance muted");
