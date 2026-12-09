@@ -7301,82 +7301,205 @@
       }, 5000);
     }
 
-    // Voice recognition & Intent Handling
+    // Voice recognition & Intent Handling (Rock-solid SpeechRecognition + Instant Local Sensor Commands)
     function startVoiceCapture() {
+      if (window.BlindAudio) {
+        window.BlindAudio.unlock();
+        window.BlindAudio.stopSpeaking();
+        window.BlindAudio.playCue('listen_start');
+      }
+
       const liveTrans = document.getElementById('live-transcript');
-      if (liveTrans) liveTrans.innerText = "Speak now...";
-      
+      if (liveTrans) liveTrans.innerText = "Listening… speak now";
+      const navCap = document.getElementById('nav-voice-caption');
+      if (navCap) navCap.innerText = "🎙️ Listening… speak now";
+
+      const micBtn = document.getElementById('nav-floating-mic-btn');
+      if (micBtn) micBtn.classList.add('bg-orange-500', 'ring-4', 'ring-orange-300');
+
       const islandDot = document.getElementById('island-mic-dot');
       if (islandDot) {
         islandDot.classList.remove('bg-[#151515]');
         islandDot.classList.add('bg-orange-500');
       }
 
-      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-      if (SpeechRec) {
-        if (webSpeechRec) {
-          try { webSpeechRec.abort(); } catch(e){}
+      const resetMicUI = () => {
+        if (micBtn) micBtn.classList.remove('bg-orange-500', 'ring-4', 'ring-orange-300');
+        if (islandDot) {
+          islandDot.classList.remove('bg-orange-500');
+          islandDot.classList.add('bg-[#151515]');
         }
-        try {
-          webSpeechRec = new SpeechRec();
-          webSpeechRec.continuous = false;
-          webSpeechRec.interimResults = true;
-          webSpeechRec.lang = 'en-US';
-          webSpeechRec.onresult = (e) => {
-            let transcript = "";
-            for (let i = e.resultIndex; i < e.results.length; i++) transcript += e.results[i][0].transcript;
-            
-            const vText = document.getElementById('voice-hud-text');
-            if (vText) vText.innerText = '“' + transcript + '”';
-            if (liveTrans) liveTrans.innerText = '“' + transcript + '”';
+      };
 
-            if (e.results[0].isFinal) {
-              showUniversalVoiceHUD("Analyzing...", '“' + transcript + '”', false);
-              handleVoiceInput(transcript);
-            }
-          };
-          webSpeechRec.onerror = (e) => {
-            console.warn('[SpeechRec] Error:', e.error);
-            showUniversalVoiceHUD("Mic Ready", "Tap mic to speak destination or question.", false);
-            setTimeout(hideUniversalVoiceHUD, 3500);
-          };
-          webSpeechRec.onend = () => {
-            if (islandDot) {
-              islandDot.classList.remove('bg-orange-500');
-              islandDot.classList.add('bg-[#151515]');
-            }
-          };
-          webSpeechRec.start();
-        } catch(e) {
-          console.warn('[SpeechRec] Launch error:', e);
-        }
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        resetMicUI();
+        const msg = "Voice microphone is not supported in this browser. Please use Chrome or Safari.";
+        showUniversalVoiceHUD("Mic Unsupported", msg, false);
+        if (navCap) navCap.innerText = msg;
+        speakText(msg, 1, true);
+        setTimeout(hideUniversalVoiceHUD, 4000);
+        return;
+      }
+
+      if (webSpeechRec) {
+        try { webSpeechRec.abort(); } catch(e){}
+      }
+
+      let handledFinal = false;
+      let latestTranscript = "";
+      try {
+        webSpeechRec = new SpeechRec();
+        webSpeechRec.continuous = false;
+        webSpeechRec.interimResults = true;
+        webSpeechRec.maxAlternatives = 1;
+        webSpeechRec.lang = 'en-US';
+
+        webSpeechRec.onresult = (e) => {
+          let interim = "";
+          let finalStr = "";
+          for (let i = 0; i < e.results.length; i++) {
+            const res = e.results[i];
+            const piece = res[0] ? res[0].transcript : "";
+            if (res.isFinal) finalStr += piece;
+            else interim += piece;
+          }
+          const combined = (finalStr || interim).trim();
+          if (combined) {
+            latestTranscript = combined;
+            const vText = document.getElementById('voice-hud-text');
+            if (vText) vText.innerText = '“' + combined + '”';
+            if (liveTrans) liveTrans.innerText = '“' + combined + '”';
+            if (navCap) navCap.innerText = '🎙️ “' + combined + '”';
+          }
+
+          if (finalStr.trim() && !handledFinal) {
+            handledFinal = true;
+            resetMicUI();
+            showUniversalVoiceHUD("Responding…", '“' + finalStr.trim() + '”', false);
+            handleVoiceInput(finalStr.trim());
+          }
+        };
+
+        webSpeechRec.onerror = (e) => {
+          console.warn('[SpeechRec] Error:', e.error);
+          resetMicUI();
+          let errMsg = "Tap mic to speak again.";
+          if (e.error === 'not-allowed' || e.error === 'service-not-allowed') {
+            errMsg = "Microphone permission denied. Allow mic access in browser settings.";
+            speakText(errMsg, 1, true);
+          } else if (e.error === 'no-speech') {
+            errMsg = "Didn't hear anything — tap mic and speak clearly.";
+          } else if (e.error === 'audio-capture') {
+            errMsg = "No microphone found on this device.";
+            speakText(errMsg, 1, true);
+          }
+          if (navCap) navCap.innerText = errMsg;
+          showUniversalVoiceHUD("Mic Notice", errMsg, false);
+          setTimeout(hideUniversalVoiceHUD, 3200);
+        };
+
+        webSpeechRec.onend = () => {
+          resetMicUI();
+          // If speech ended with interim text before final flag fired, still process it!
+          if (!handledFinal && latestTranscript.trim().length > 1) {
+            handledFinal = true;
+            showUniversalVoiceHUD("Responding…", '“' + latestTranscript.trim() + '”', false);
+            handleVoiceInput(latestTranscript.trim());
+          }
+        };
+
+        webSpeechRec.start();
+      } catch(e) {
+        console.warn('[SpeechRec] Launch error:', e);
+        resetMicUI();
+        if (navCap) navCap.innerText = "Tap mic again to speak";
       }
     }
 
     async function handleVoiceInput(rawText) {
       if (!rawText || !rawText.trim()) return;
       const trimmed = rawText.trim();
+      const lower = trimmed.toLowerCase();
       const liveTransEl = document.getElementById('live-transcript');
       if (liveTransEl) liveTransEl.innerText = '“' + trimmed + '”';
       const listenTitleEl = document.getElementById('listening-title');
-      if (listenTitleEl) listenTitleEl.innerText = "Gemini is analyzing...";
-      announceToScreenReader(`Voice input: "${trimmed}". Analyzing with Gemini AI and live camera sensors.`);
+      if (listenTitleEl) listenTitleEl.innerText = "Processing…";
       triggerHaptic([30]);
 
-      const liveContext = buildLiveVoiceContext();
-      const imageBase64 = captureActiveVideoSnapshotBase64();
+      // ===== INSTANT REAL-TIME LOCAL COMMANDS (0ms delay, works 100% offline & on Vercel) =====
+      // 1. Read signs / text
+      if (/\b(read|sign|signboard|board|written|what does it say|text)\b/.test(lower)) {
+        showUniversalVoiceHUD("Reading Sign…", "Scanning camera for text", false);
+        await triggerSignboardScan(false);
+        setTimeout(hideUniversalVoiceHUD, 3500);
+        return;
+      }
 
+      // 2. Navigate / Go to <place>
+      const goMatch = trimmed.match(/(?:take me to|navigate to|walk to|go to|wanna go to|want to go to|wanna go|directions to|route to)\s+(.+)/i);
+      if (goMatch && goMatch[1] && !/^(stop|cancel|home|back)$/i.test(goMatch[1].trim())) {
+        const place = goMatch[1].replace(/[?.!]+$/, '').trim();
+        showUniversalVoiceHUD("Routing…", `Finding ${place} near you`, false);
+        await handleAutoGpsNavigation({ canonicalName: place, shortName: place }, null);
+        setTimeout(hideUniversalVoiceHUD, 3000);
+        return;
+      }
+
+      // 3. Stop / cancel navigation
+      if (/\b(stop|cancel|end)\b.*\b(navigation|route|walking)\b|\bstop navigating\b/.test(lower)) {
+        stopNavigationRoute();
+        speakText("Navigation stopped.", 1, true);
+        setTimeout(hideUniversalVoiceHUD, 2000);
+        return;
+      }
+
+      // 4. How many people?
+      if (/\b(how many people|any people|anyone|someone)\b/.test(lower) && window.BlindVision) {
+        const people = window.BlindVision.getTrackedObjects().filter(o => o.label === 'person').sort((a, b) => a.distance - b.distance);
+        const reply = people.length === 0
+          ? "I do not see any people in front of the camera right now."
+          : `I see ${people.length} ${people.length === 1 ? 'person' : 'people'}: ` + people.slice(0, 3).map(p => `${p.distance.toFixed(1)} meters ${p.lane === 'center' ? 'ahead' : 'on your ' + p.lane}${p.approaching ? ', approaching' : ''}`).join('; ') + '.';
+        showUniversalVoiceHUD("People Nearby", reply, false);
+        speakText(reply, 1, true);
+        setTimeout(hideUniversalVoiceHUD, 4000);
+        return;
+      }
+
+      // 5. What's in front of me / describe surroundings
+      if (/\b(in front|around me|what do you see|describe|what is ahead|what's ahead|obstacles)\b/.test(lower) && window.BlindVision) {
+        const reply = window.BlindVision.describeCurrentScene(window.BlindOCR ? window.BlindOCR.getLastText() : '');
+        showUniversalVoiceHUD("Live Camera Vision", reply, false);
+        speakText(reply, 1, true);
+        setTimeout(hideUniversalVoiceHUD, 4500);
+        return;
+      }
+
+      // 6. Where am I?
+      if (/\b(where am i|my location|current location|what street)\b/.test(lower)) {
+        await ensureFreshUserGps(2000);
+        const loc = (userGps.street && userGps.street !== 'Current Street')
+          ? `You are near ${userGps.street}, ${userGps.city || ''}.`
+          : `Your GPS coordinates are ${userGps.lat.toFixed(4)}, ${userGps.lon.toFixed(4)}.`;
+        showUniversalVoiceHUD("Current Location", loc, false);
+        speakText(loc, 1, true);
+        setTimeout(hideUniversalVoiceHUD, 4000);
+        return;
+      }
+
+      // Fast server intent check with strict 2.5s timeout so voice NEVER hangs
+      const liveContext = buildLiveVoiceContext();
       let result = null;
       try {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 2500);
         const resp = await fetch('/api/v1/voice/intent', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            transcript: trimmed,
-            liveContext: liveContext,
-            imageBase64: imageBase64
-          })
+          body: JSON.stringify({ transcript: trimmed, liveContext: liveContext }),
+          signal: ctrl.signal
         });
+        clearTimeout(timer);
         if (resp.ok) {
           const json = await resp.json();
           if (json && json.status === 'success' && json.data) {
@@ -7384,15 +7507,15 @@
           }
         }
       } catch (err) {
-        console.warn("[Voice] Server fetch error, using local live-sensor voice engine fallback:", err);
+        console.warn("[Voice] Fast local voice engine fallback:", err.message);
       }
 
-      // Offline or network fallback with live sensor context
       if (!result) {
         result = parseVoiceIntentLocalFallback(trimmed);
       }
 
       applyVoiceIntentResult(result, trimmed);
+      setTimeout(hideUniversalVoiceHUD, 4000);
     }
 
     function applyVoiceIntentResult(result, rawText) {

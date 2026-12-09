@@ -36,6 +36,9 @@ window.BlindAudio = (() => {
   let onStateChangeCallback = null;
   let onSpeechTextCallback = null;
 
+  let speechUnlocked = false;
+  let pendingSpeakTimer = null;
+
   function unlock() {
     const AudioContextCtor = window.AudioContext || window.webkitAudioContext;
     if (!audioCtx && AudioContextCtor) {
@@ -44,10 +47,32 @@ window.BlindAudio = (() => {
     if (audioCtx && audioCtx.state === 'suspended') {
       audioCtx.resume().catch(() => {});
     }
-    // Warm up speech synthesis voice list
+    // Unlock SpeechSynthesis on first user gesture (required by iOS Safari & Chrome mobile)
     if ('speechSynthesis' in window) {
       window.speechSynthesis.getVoices();
+      if (!speechUnlocked) {
+        speechUnlocked = true;
+        try {
+          if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+          const silent = new SpeechSynthesisUtterance('');
+          silent.volume = 0;
+          window.speechSynthesis.speak(silent);
+        } catch (_) {}
+      }
     }
+  }
+
+  // Automatically unlock audio & speech on the very first user tap/click anywhere
+  if (typeof window !== 'undefined') {
+    const autoUnlock = () => {
+      unlock();
+      window.removeEventListener('pointerdown', autoUnlock, true);
+      window.removeEventListener('touchstart', autoUnlock, true);
+      window.removeEventListener('click', autoUnlock, true);
+    };
+    window.addEventListener('pointerdown', autoUnlock, true);
+    window.addEventListener('touchstart', autoUnlock, true);
+    window.addEventListener('click', autoUnlock, true);
   }
 
   function playTone({ freq = 600, endFreq = null, durationMs = 100, pan = 0, gainPeak = 0.16, type = 'sine' }) {
@@ -192,11 +217,12 @@ window.BlindAudio = (() => {
   /**
    * Strict Single-Voice Priority Speech Engine
    * - Never overlaps two voices or queues multiple back-to-back utterances
+   * - Avoids Safari/Chrome cancel()-before-speak() silent swallow bug
    * - Locks one consistent voice for the entire session
-   * Priority 0 = Safety / Stop / Head height (can interrupt lower priority)
-   * Priority 1 = Navigation turns / User voice replies
-   * Priority 2 = Obstacles / Signals
-   * Priority 3 = Background signs / Scene updates
+   * Priority 0 = Safety / Stop / Head height (interrupts lower priority)
+   * Priority 1 = Navigation turns / User voice replies (always responsive)
+   * Priority 2 = Obstacles / Signals (cooldown-gated)
+   * Priority 3 = Background signs / Scene updates (cooldown-gated)
    */
   function speak(text, priority = 2, options = {}) {
     if (!text) return false;
@@ -208,18 +234,19 @@ window.BlindAudio = (() => {
 
     const synthBusy = isSpeaking || window.speechSynthesis.speaking || window.speechSynthesis.pending;
 
-    // Cooldowns & single-voice breathing gap (prevents chatter & overlapping speech)
-    const cooldowns = { 0: 2200, 1: 1200, 2: 3800, 3: 5500 };
+    // Cooldowns apply to background automatic alerts (priority >= 2); direct replies (priority <= 1) stay responsive
+    const cooldowns = { 0: 2000, 1: 250, 2: 3800, 3: 5500 };
     if (!force) {
-      // Only Priority 0 (danger) may interrupt a lower-priority utterance
-      if (synthBusy && !(priority === 0 && currentPriority > 0)) {
-        return false;
+      if (priority >= 2 && synthBusy) {
+        return false; // Background callouts never interrupt active speech
       }
-      // Always leave a quiet gap after the previous sentence ends (except immediate danger)
-      if (priority > 0 && now - speechEndedAt < 1600) {
-        return false;
+      if (priority === 0 && synthBusy && currentPriority === 0) {
+        return false; // Don't cut off an active safety warning
       }
-      if (text === lastSpokenText && now - lastSpokenAt < 6000) {
+      if (priority >= 2 && now - speechEndedAt < 1500) {
+        return false; // Quiet gap after previous speech before automatic obstacle/sign alerts
+      }
+      if (text === lastSpokenText && now - lastSpokenAt < (priority <= 1 ? 2500 : 6000)) {
         return false;
       }
       if (now - (lastByPriority[priority] || 0) < (cooldowns[priority] || 3500)) {
@@ -233,17 +260,10 @@ window.BlindAudio = (() => {
         clearTimeout(speechSafetyTimer);
         speechSafetyTimer = null;
       }
-
-      // Cancel any currently playing or queued speech so ONLY ONE voice speaks
-      window.speechSynthesis.cancel();
-
-      const utter = new SpeechSynthesisUtterance(text);
-      utter.lang = 'en-US';
-      utter.rate = priority === 0 ? 1.08 : 1.02;
-      utter.pitch = 1.0;
-
-      const voice = getSingleVoice();
-      if (voice) utter.voice = voice;
+      if (pendingSpeakTimer) {
+        clearTimeout(pendingSpeakTimer);
+        pendingSpeakTimer = null;
+      }
 
       isSpeaking = true;
       currentPriority = priority;
@@ -252,28 +272,54 @@ window.BlindAudio = (() => {
       lastByPriority[priority] = now;
       if (priority <= 2) lastGuidanceSpoken = text;
 
-      // Update caption strictly when this utterance actually speaks
       if (onSpeechTextCallback) {
         onSpeechTextCallback(text, priority);
       }
 
-      const finish = () => {
+      const doSpeak = () => {
         if (seq !== speechSeq) return;
-        if (speechSafetyTimer) {
-          clearTimeout(speechSafetyTimer);
-          speechSafetyTimer = null;
+        try {
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.lang = 'en-US';
+          utter.rate = priority === 0 ? 1.08 : 1.02;
+          utter.pitch = 1.0;
+          utter.volume = 1.0;
+
+          const voice = getSingleVoice();
+          if (voice) utter.voice = voice;
+
+          const finish = () => {
+            if (seq !== speechSeq) return;
+            if (speechSafetyTimer) {
+              clearTimeout(speechSafetyTimer);
+              speechSafetyTimer = null;
+            }
+            isSpeaking = false;
+            currentPriority = 99;
+            speechEndedAt = Date.now();
+          };
+
+          utter.onend = finish;
+          utter.onerror = finish;
+          speechSafetyTimer = setTimeout(finish, 9000);
+
+          window.speechSynthesis.speak(utter);
+        } catch (_) {
+          isSpeaking = false;
+          currentPriority = 99;
         }
-        isSpeaking = false;
-        currentPriority = 99;
-        speechEndedAt = Date.now();
       };
 
-      utter.onend = finish;
-      utter.onerror = finish;
-      // Guard against browser bug where onend occasionally doesn't fire
-      speechSafetyTimer = setTimeout(finish, 8000);
-
-      window.speechSynthesis.speak(utter);
+      // Only call cancel() if speechSynthesis is actually busy; yield 35ms so Chrome/Safari don't swallow speak()
+      if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+        window.speechSynthesis.cancel();
+        pendingSpeakTimer = setTimeout(doSpeak, 35);
+      } else {
+        doSpeak();
+      }
       return true;
     } catch (_) {
       isSpeaking = false;
@@ -287,6 +333,10 @@ window.BlindAudio = (() => {
     if (speechSafetyTimer) {
       clearTimeout(speechSafetyTimer);
       speechSafetyTimer = null;
+    }
+    if (pendingSpeakTimer) {
+      clearTimeout(pendingSpeakTimer);
+      pendingSpeakTimer = null;
     }
     if ('speechSynthesis' in window) {
       window.speechSynthesis.cancel();
